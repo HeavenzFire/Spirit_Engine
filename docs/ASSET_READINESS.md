@@ -54,3 +54,18 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 Do not assign a sale price from repository count, lines of code, commits, or conceptual novelty. The defensible value case should be built from: (a) cleanly attributable IP, (b) reproducible technical performance, (c) low-friction deployment, (d) customer evidence, and (e) recurring gross profit or a strategic buyer's documented integration value.
 
 Until those exist, describe this as a prototype with a defined commercialization path—not as a revenue-generating business or production-ready platform.
+
+
+## CI evidence update — 2026-12-05
+
+GitHub Actions workflow **Recovery tests**, run **#54**, completed successfully for PR #4's merge commit `c7c18effda962670a50c30f1cadd0158f56f2e5b`.
+
+- Environment: GitHub-hosted Ubuntu runner, CPython 3.12.16.
+- Command: `python -m unittest discover -s tests -v`.
+- Result: **10 tests passed** in 0.026 seconds; process exit was successful.
+- Recovery-specific coverage observed in the log: path-traversal rejection, exclusion of configured secret/dependency paths, snapshot-and-verify, and tamper detection.
+- Unified Field ledger tests also passed: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
+
+This is CI evidence for the test suite on the PR merge ref. It is not a full operational restore drill, a cloud round trip, a Windows compatibility result, a security audit, or proof of production readiness.
+
+Run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47552594466
