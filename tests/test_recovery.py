@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.recovery import snapshot, verify, build_plan
 from scripts.restore_local_snapshot import restore
@@ -107,6 +108,19 @@ class RecoveryTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         _, _, failures = verify(self.destination)
         self.assertTrue(any("symlink rejected" in item for item in failures))
+
+    def test_unreadable_source_file_aborts_plan(self):
+        target = self.source / "hello.txt"
+        original_stat = Path.stat
+
+        def deny_target(path, *args, **kwargs):
+            if path == target:
+                raise PermissionError("synthetic access denied")
+            return original_stat(path, *args, **kwargs)
+
+        with patch("scripts.recovery.Path.stat", new=deny_target):
+            with self.assertRaisesRegex(OSError, "Unable to inspect configured source file"):
+                build_plan(self.policy)
 
     def test_missing_source_root_is_fatal(self):
         policy = dict(self.policy)
