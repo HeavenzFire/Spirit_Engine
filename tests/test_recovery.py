@@ -108,6 +108,21 @@ class RecoveryTests(unittest.TestCase):
         _, _, failures = verify(self.destination)
         self.assertTrue(any("symlink rejected" in item for item in failures))
 
+    def test_missing_source_root_is_fatal(self):
+        policy = dict(self.policy)
+        policy["source_roots"] = [str(self.base / "does-not-exist")]
+        with self.assertRaises(FileNotFoundError):
+            build_plan(policy)
+
+    def test_manifest_windows_drive_path_is_rejected(self):
+        snapshot(self.policy, self.destination)
+        manifest_path = self.destination / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["path"] = "C:/outside.txt"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            verify(self.destination)
+
 
 if __name__ == "__main__":
     unittest.main()
