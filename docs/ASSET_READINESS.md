@@ -41,12 +41,13 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 
 ## Current readiness gates
 
-- [x] Reproduce CI from a clean checkout and capture successful push and PR runs (19 tests plus RustFS S3 round trip; runs #153 and #154).
+- [x] Reproduce CI from a clean checkout and capture successful Linux/Windows push and PR runs (19 tests, Compose validation, RustFS S3 round trip, Windows synthetic separate-volume drill; runs #188 and #189).
 - [x] Exercise plan → snapshot → verify → tamper detection → clean snapshot → staged restore on a synthetic fixture in CI; compare source/restored SHA-256.
 - [ ] Repeat the full local drill on Windows 11 and a separate physical volume with a representative, authorized dataset.
 - [x] Add CI checks for symlinks, malformed manifests, path traversal, missing roots, and source/destination overlap.
 - [ ] Exercise interrupted copy/restore, low disk space, locked files, NTFS junctions/reparse points, and Windows ACL behavior.
 - [x] Run the loopback-only RustFS round-trip harness in GitHub Actions (RustFS 1.0.7, one synthetic file, push and PR runs passed).
+- [x] Run RustFS 1.0.7 S3 round trip with bucket versioning in Linux CI using the pinned image digest.
 - [ ] Repeat the RustFS round trip on the Windows workstation using local Compose.
 - [ ] Complete a hosted S3-compatible bucket round trip using a dedicated least-privilege test identity.
 - [x] Add an initial threat model and document key/manifest custody limitations.
@@ -65,15 +66,15 @@ Until those exist, describe this as a prototype with a defined commercialization
 
 ## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, runs **#177** (push) and **#178** (pull request), completed successfully for PR head commit `83a52a89d2a192da332870021e63eaa1589d0c8a`.
+GitHub Actions workflow **Recovery tests**, runs **#188** (push) and **#189** (pull request), completed successfully for PR head commit `f20d6997731f998e79983753ce096d4d7e0a551e`.
 
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
 - Result: **18 tests passed** in 1.072 seconds; process exit was successful.
-- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness ran against a live RustFS 1.0.7 container pinned by multi-platform image index digest: bucket versioning was enabled, one synthetic file uploaded and restored, and SHA-256 matched. Docker Compose configuration validation also passed. This is not a hosted-provider test.
+- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness ran against a live RustFS 1.0.7 container pinned by multi-platform image index digest: bucket versioning was enabled, one synthetic file uploaded and restored, and SHA-256 matched. Docker Compose configuration validation also passed. This is not a hosted-provider test. Windows CI evidence artifacts: [push run](https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556665238) and [PR run](https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556668812).
 - Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556472829  
-PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556475104
+Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556665238  
+PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556668812
