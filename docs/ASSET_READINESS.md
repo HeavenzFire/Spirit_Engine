@@ -18,10 +18,10 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Local snapshot | `scripts/recovery.py` | Allowlist-based plan/copy/hash workflow is present in source | Run on representative datasets and preserve logs |
 | Integrity verification | `scripts/recovery.py`, `tests/test_recovery.py` | SHA-256 manifest verification and tamper test are present | Larger corpus, edge cases, repeatability results |
 | Secret/dependency exclusions | `tests/test_recovery.py` | Test covers exclusion of `.env` and `node_modules` | Test symlinks, nested paths, Windows ACL/locked-file behavior |
-| S3-compatible integration | `scripts/upload_snapshot.py`, `scripts/restore_snapshot.py`, `scripts/test_s3_compatible_roundtrip.py` | RustFS 1.0.7 push and PR CI runs #153/#154 passed with the image digest pinned; bucket versioning enabled, one synthetic file uploaded/restored, SHA-256 matched | Repeat on Windows Compose; test a hosted provider with least-privilege credentials, larger/multiple files, and interrupted transfers |
+| S3-compatible integration | `scripts/upload_snapshot.py`, `scripts/restore_snapshot.py`, `scripts/test_s3_compatible_roundtrip.py` | RustFS 1.0.7 loopback S3 round trips passed in the latest push and PR CI runs #198/#199 with the image digest pinned; bucket versioning enabled, one synthetic file uploaded/restored, SHA-256 matched | Repeat on Windows Compose; test a hosted provider with least-privilege credentials, larger/multiple files, and interrupted transfers |
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
-| CI | `.github/workflows/tests.yml` | GitHub Actions runs #177 (push) and #178 (PR) passed; 19 tests, Compose configuration validation, and the RustFS 1.0.7 S3 upload/restore round trip completed successfully | Keep CI green on subsequent code changes and add Windows runner coverage |
+| CI | `.github/workflows/tests.yml` | GitHub Actions runs #198 (push) and #199 (PR) passed; 19 tests passed on both Linux and Windows, Docker Compose validation and the Linux RustFS 1.0.7 loopback S3 upload/restore round trip passed, and the Windows synthetic recovery drill passed | Keep CI green on subsequent code changes and add Windows runner coverage |
 | Security | README, source review, `docs/THREAT_MODEL.md` | Initial threat model documents trust boundaries, controls, and material residual risks | Independent security review, Windows/reparse-point testing, dependency scan, signed-manifest design |
 | IP and dependencies | `docs/IP_PROVENANCE.md`, requirements and Compose inspection | Initial provenance register identifies missing license/notice, unpinned dependency and image/action references | Per-file authorship evidence, full SBOM/lockfile, license compatibility review, contributor/assignment checks |
 | Pilot readiness | `docs/PILOT_PLAN.md` | Local-first design-partner pilot scope, entry gates, acceptance criteria, and discovery questions are documented | Recruit design partners, conduct interviews, run approved pilot, and record willingness-to-pay/usage evidence |
@@ -41,7 +41,7 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 
 ## Current readiness gates
 
-- [x] Reproduce CI from a clean checkout and capture successful Linux/Windows push and PR runs (19 tests, Compose validation, RustFS S3 round trip, Windows synthetic separate-volume drill; runs #195 and #196).
+- [x] Reproduce CI from a clean checkout and capture successful Linux/Windows push and PR runs (19 tests, Compose validation, RustFS S3 round trip, Windows synthetic separate-volume drill; runs #198 and #199).
 - [x] Exercise plan → snapshot → verify → tamper detection → clean snapshot → staged restore on a synthetic fixture in CI; compare source/restored SHA-256.
 - [ ] Repeat the full local drill on Windows 11 and a separate physical volume with a representative, authorized dataset.
 - [x] Add CI checks for symlinks, malformed manifests, path traversal, missing roots, and source/destination overlap.
@@ -64,17 +64,13 @@ Do not assign a sale price from repository count, lines of code, commits, or con
 Until those exist, describe this as a prototype with a defined commercialization path—not as a revenue-generating business or production-ready platform.
 
 
-## CI evidence update — 2026-12-05 (current branch)
+## CI evidence update — 2026-12-05
 
-GitHub Actions workflow **Recovery tests**, runs **#195** (push) and **#196** (pull request), completed successfully for PR head commit `617e8ad016d6f0013f812512e1dd6e8fcaba5641`.
+GitHub Actions workflow **Recovery tests** completed successfully for the current productization branch:
 
-- Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
-- Command: `python -m unittest discover -s tests -v`.
-- Result: **18 tests passed** in 1.072 seconds; process exit was successful.
-- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness ran against a live RustFS 1.0.7 container pinned by multi-platform image index digest: bucket versioning was enabled, one synthetic file uploaded and restored, and SHA-256 matched. Docker Compose configuration validation also passed. This is not a hosted-provider test. Windows CI evidence artifacts (available through 2026-12-19): [push run](https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556766800) and [PR run](https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556769638).
-- Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
+- Push run #198: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556831632
+- Pull-request run #199: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556832970
 
-This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
+Both runs completed the Linux and Windows jobs successfully. Each platform passed the 19-test Python suite. The Linux job also passed Docker Compose configuration validation and a loopback RustFS 1.0.7 S3-compatible upload/restore round trip with bucket versioning enabled; one synthetic file was restored with a matching SHA-256 digest. The Windows job passed the PowerShell synthetic recovery drill, including a separate-volume check, tamper detection, staged restore, and matching original/restored SHA-256 values. Evidence artifacts were uploaded with 14-day retention and are available through 2026-12-19.
 
-Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556766800  
-PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556769638
+These results establish CI behavior for the tested synthetic fixtures and runner environments only. They do not establish a run on the user's Windows workstation or physical storage, a hosted AWS/S3 provider test, an independent security audit, or production readiness.
