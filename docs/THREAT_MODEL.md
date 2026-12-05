@@ -49,7 +49,7 @@
 | Reused snapshot ID / concurrent upload | Snapshot ID is syntactically validated | Existing keys can be overwritten with new object versions; enforce unique IDs and conditional create semantics |
 | Malicious or compromised object-store administrator | Size and SHA-256 metadata are checked | Administrator can replace both objects and manifest metadata; signed manifest and independent trust anchor required |
 | Guardian status information exposed | Service binds to loopback by default and rejects non-loopback binds | No authentication on loopback; local processes can query status; review host firewall and local-user trust assumptions |
-| Dependency/action supply-chain compromise | Python standard library is used for core local operations | boto3 is range-pinned only; GitHub Actions use major-version tags; Compose uses mutable MinIO latest; add lockfiles, hashes, image digests, and action SHAs |
+| Dependency/action supply-chain compromise | Python standard library is used for core local operations | boto3 is range-pinned only; GitHub Actions use major-version tags; Compose pins RustFS 1.0.7 by version tag, but not immutable digest; add lockfiles, hashes, image digests, and action SHAs |
 
 ## Security invariants for implementation
 
