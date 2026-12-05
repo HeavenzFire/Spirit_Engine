@@ -16,12 +16,12 @@
 
 1. Start from a clean checkout of a recorded commit.
 2. Record Python version, operating system, filesystem, source fixture size, and free destination space.
-3. Create a small fixture containing ordinary files, nested directories, and deliberately excluded test files such as a dummy `.env`, dummy key file, and dependency-cache directory. Use fake values only.
+3. Create a small fixture containing ordinary files, nested directories, and deliberately excluded test files such as a dummy `.env`, dummy key file, and dependency-cache directory. Use fake values only. Confirm that a missing configured source root causes a non-zero failure rather than an empty snapshot.
 4. Configure the example policy for the fixture paths.
 5. Run plan mode and inspect the proposed file list and total bytes.
 6. Run snapshot mode to a new empty destination.
 7. Run verify mode and preserve the manifest and output.
-8. Modify one copied fixture file and confirm verification reports a mismatch.
+8. Modify one copied fixture file and confirm verification reports a mismatch. Confirm malformed counts, traversal paths, Windows drive paths, and symlinks are rejected.
 9. Recreate a clean snapshot and restore it with `scripts/restore_local_snapshot.py` into a different empty staging directory.
 10. Compare source and restored file lists, sizes, and SHA-256 digests; retain the restore command output.
 11. Record all failures, skipped files, and manual interventions. Do not omit failed runs from the report.
