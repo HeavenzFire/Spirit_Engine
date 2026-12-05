@@ -21,9 +21,10 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Cloud upload | `scripts/upload_snapshot.py` | Optional S3-compatible upload checks bucket versioning, object size, and SHA-256 metadata | Real versioned test bucket run; provider compatibility; failure/retry tests |
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
-| CI | `.github/workflows/tests.yml` | GitHub Actions runs #101 (push) and #102 (PR) passed; 18 tests completed successfully, including an end-to-end local CLI drill on a synthetic fixture | Keep CI green on subsequent code changes and add Windows runner coverage |
+| CI | `.github/workflows/tests.yml` | GitHub Actions runs #103 (push) and #104 (PR) passed; 18 tests completed successfully, including an end-to-end local CLI drill on a synthetic fixture | Keep CI green on subsequent code changes and add Windows runner coverage |
 | Security | README, source review, `docs/THREAT_MODEL.md` | Initial threat model documents trust boundaries, controls, and material residual risks | Independent security review, Windows/reparse-point testing, dependency scan, signed-manifest design |
 | IP and dependencies | `docs/IP_PROVENANCE.md`, requirements and Compose inspection | Initial provenance register identifies missing license/notice, unpinned dependency and image/action references | Per-file authorship evidence, full SBOM/lockfile, license compatibility review, contributor/assignment checks |
+| Pilot readiness | `docs/PILOT_PLAN.md` | Local-first design-partner pilot scope, entry gates, acceptance criteria, and discovery questions are documented | Recruit design partners, conduct interviews, run approved pilot, and record willingness-to-pay/usage evidence |
 | Commercial traction | No customer/revenue evidence inspected | Unknown; no traction claim made | Design partners, paid pilot, retention and willingness-to-pay evidence |
 
 ## Scope and ownership checks
@@ -62,7 +63,7 @@ Until those exist, describe this as a prototype with a defined commercialization
 
 ## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, runs **#101** (push) and **#102** (pull request), completed successfully for PR head commit `9881ac9d0a5a2abafb7ce171320a26e14999d7ae`.
+GitHub Actions workflow **Recovery tests**, runs **#103** (push) and **#104** (pull request), completed successfully for PR head commit `469bb2389eaabc62e1cb61dbee4c2778e230411c`.
 
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
@@ -72,5 +73,5 @@ GitHub Actions workflow **Recovery tests**, runs **#101** (push) and **#102** (p
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555527550  
-PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555532146
+Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555588854  
+PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555593285
