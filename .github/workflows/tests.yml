@@ -33,7 +33,7 @@ jobs:
             -e RUSTFS_ADDRESS=:9000 \
             -e RUSTFS_CONSOLE_ADDRESS=:9001 \
             -e RUSTFS_CONSOLE_ENABLE=true \
-            rustfs/rustfs:1.0.7 /data)"
+            rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c /data)"
           cleanup() {
             docker stop "$container_id" >/dev/null 2>&1 || true
           }
