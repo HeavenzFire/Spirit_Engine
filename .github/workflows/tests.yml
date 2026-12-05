@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
       - name: Run tests
         run: python -m unittest discover -s tests -v
-      - name: Run loopback MinIO upload and restore round trip
+      - name: Run loopback RustFS S3 upload and restore round trip
         env:
           HF_S3_ENDPOINT_URL: http://127.0.0.1:9000
           HF_S3_TEST_BUCKET: hf-recovery-test-ci
@@ -27,17 +27,20 @@ jobs:
           HF_S3_REGION: us-east-1
         run: |
           set -euo pipefail
-          container_id="$(docker run -d --rm -p 9000:9000 \
-            -e MINIO_ROOT_USER=hf-ci-user \
-            -e MINIO_ROOT_PASSWORD=hf-ci-secret-password \
-            minio/minio:latest server /data --console-address ":9001")"
+          container_id="$(docker run -d --rm -p 9000:9000 -p 9001:9001 \
+            -e RUSTFS_ACCESS_KEY=hf-ci-user \
+            -e RUSTFS_SECRET_KEY=hf-ci-secret-password \
+            -e RUSTFS_ADDRESS=:9000 \
+            -e RUSTFS_CONSOLE_ADDRESS=:9001 \
+            -e RUSTFS_CONSOLE_ENABLE=true \
+            rustfs/rustfs:1.0.7 /data)"
           cleanup() {
             docker stop "$container_id" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
           ready=0
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null; then
+            if curl -fsS http://127.0.0.1:9000/health >/dev/null; then
               ready=1
               break
             fi
@@ -45,4 +48,4 @@ jobs:
           done
           test "$ready" -eq 1
           python -m pip install -r requirements-cloud.txt
-          python scripts/test_minio_roundtrip.py
+          python scripts/test_s3_compatible_roundtrip.py
