@@ -51,6 +51,36 @@ Compare the restored files with the source fixture by file list, size, and SHA-2
 
 Do not run the copy step when the source or destination drive is critically full. The example policy intentionally excludes model blobs, caches, credentials, and dependency trees; add a path or file class only after deciding that it belongs in the backup and confirming the destination can hold it.
 
+## Local MinIO round-trip smoke test
+
+This test exercises the S3-compatible upload and restore scripts against a **loopback-only MinIO instance**. It does not contact a cloud provider. The smoke-test script refuses non-loopback endpoints and requires a bucket name beginning with `hf-recovery-test-`. It creates a unique snapshot prefix and retains the remote test objects; it does not delete bucket data.
+
+In PowerShell, set throwaway local MinIO credentials and start only the object-store service:
+
+```powershell
+$env:HF_OBJECT_USER = 'hf-local-test'
+$env:HF_OBJECT_PASSWORD = 'set-a-unique-local-test-password'
+docker compose -f .\\deploy\\compose.yaml up -d object-store
+
+python -m pip install -r .\\requirements-cloud.txt
+$env:HF_S3_ENDPOINT_URL = 'http://127.0.0.1:9000'
+$env:HF_S3_TEST_BUCKET = 'hf-recovery-test-local'
+$env:HF_S3_ACCESS_KEY_ID = $env:HF_OBJECT_USER
+$env:HF_S3_SECRET_ACCESS_KEY = $env:HF_OBJECT_PASSWORD
+$env:HF_S3_REGION = 'us-east-1'
+python .\\scripts\\test_minio_roundtrip.py
+```
+
+The script creates the dedicated test bucket if needed, enables bucket versioning, snapshots synthetic files, uploads the snapshot, restores it into a separate temporary staging directory, and compares file sizes and SHA-256 digests. The Compose service publishes ports only on loopback. These root credentials are for this disposable local test only; they are not a least-privilege production credential design.
+
+Stop the local service when finished:
+
+```powershell
+docker compose -f .\\deploy\\compose.yaml stop object-store
+```
+
+This proves compatibility only with the tested local MinIO version and configuration. It does not establish compatibility with every S3 provider, cloud account security, object immutability, or production readiness.
+
 ## S3-compatible upload and restore
 
 Install the optional client dependency:
