@@ -35,9 +35,11 @@ These are observations about the inspected branch paths, not proof that no other
 | actions/checkout | .github/workflows/tests.yml uses @v4 | Pin to reviewed commit SHA and record license/provenance |
 | actions/setup-python | .github/workflows/tests.yml uses @v5 | Pin to reviewed commit SHA and record license/provenance |
 | PostgreSQL image | deploy/compose.yaml uses postgres:17-alpine | Pin digest; record image build provenance, license notices, and update policy |
-| RustFS image | deploy/compose.yaml uses rustfs/rustfs:1.0.7 | Record the digest for the selected platform, verify provenance/SBOM, and review release updates |
+| RustFS image | deploy/compose.yaml uses rustfs/rustfs:1.0.7; upstream Docker Hub listing declares Apache-2.0 | Record the full platform digest and verify the release SBOM/provenance; review updates before each deployment |
 
 Python standard-library modules used by the core local workflow do not require separate package installation, but their Python runtime version and license notices should be included in the release documentation.
+
+RustFS references: [official Docker image and license declaration](https://hub.docker.com/r/rustfs/rustfs) and [official S3 compatibility matrix](https://docs.rustfs.com/en/reference/s3-compatibility). These upstream declarations do not replace verification of the exact image digest used in a release.
 
 ## Ownership and rights questions
 
