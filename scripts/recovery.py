@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -50,16 +51,22 @@ def excluded(path: Path, policy: dict[str, Any]) -> bool:
     return False
 
 
+def _raise_walk_error(error: OSError) -> None:
+    """Fail closed when the filesystem walker cannot inspect a directory."""
+    raise error
+
+
 def walk_policy(policy: dict[str, Any]):
     excluded_dirs = set(policy.get("exclude_directory_names", []))
     max_bytes = int(policy.get("max_file_size_mb", 512)) * 1024 * 1024
     for root_index, raw_root in enumerate(policy["source_roots"]):
         root = Path(raw_root).expanduser()
         if not root.exists() or not root.is_dir():
-            print(f"WARNING missing source root: {root}", file=sys.stderr)
-            continue
+            raise FileNotFoundError(f"Configured source root is missing or not a directory: {root}")
         root = root.resolve()
-        for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+        for current, dirs, files in os.walk(
+            root, topdown=True, followlinks=False, onerror=_raise_walk_error
+        ):
             current_path = Path(current)
             dirs[:] = [
                 name for name in dirs
@@ -68,16 +75,19 @@ def walk_policy(policy: dict[str, Any]):
             ]
             for name in files:
                 source = current_path / name
-                try:
-                    if excluded(source, policy):
-                        continue
-                    size = source.stat(follow_symlinks=False).st_size
-                    if size > max_bytes:
-                        continue
-                    relative = source.relative_to(root)
-                    yield root_index, root, source, relative, size
-                except (OSError, ValueError):
+                if excluded(source, policy):
                     continue
+                try:
+                    info = source.stat(follow_symlinks=False)
+                except OSError as exc:
+                    raise OSError(f"Unable to inspect configured source file: {source}") from exc
+                if not stat.S_ISREG(info.st_mode):
+                    raise ValueError(f"Unsupported non-regular source file: {source}")
+                size = info.st_size
+                if size > max_bytes:
+                    continue
+                relative = source.relative_to(root)
+                yield root_index, root, source, relative, size
 
 
 def build_plan(policy: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
@@ -97,6 +107,12 @@ def build_plan(policy: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
 
 def snapshot(policy: dict[str, Any], output: Path) -> Path:
     output = output.expanduser().resolve()
+    # Reject overlap in either direction: a snapshot inside a source can recurse
+    # into itself; a destination containing a source risks confusing boundaries.
+    for raw_root in policy["source_roots"]:
+        source_root = Path(raw_root).expanduser().resolve()
+        if output == source_root or output in source_root.parents or source_root in output.parents:
+            raise ValueError(f"Snapshot destination overlaps source root: {source_root}")
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"Refusing to write into non-empty destination: {output}")
     output.mkdir(parents=True, exist_ok=True)
@@ -177,22 +193,69 @@ def snapshot(policy: dict[str, Any], output: Path) -> Path:
     return manifest_path
 
 
-def verify(snapshot_dir: Path) -> tuple[int, int, list[str]]:
+def read_manifest(snapshot_dir: Path) -> dict[str, Any]:
     snapshot_dir = snapshot_dir.expanduser().resolve()
     manifest_path = snapshot_dir / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("Manifest is missing or is a symlink.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Manifest root must be an object.")
     if manifest.get("schema_version") != 1 or manifest.get("hash_algorithm") != "sha256":
         raise ValueError("Unsupported manifest schema or hash algorithm.")
+    records = manifest.get("files")
+    if not isinstance(records, list):
+        raise ValueError("Manifest files must be a list.")
+    if not isinstance(manifest.get("file_count"), int) or manifest["file_count"] != len(records):
+        raise ValueError("Manifest file_count does not match files list.")
+    total = 0
+    seen: set[str] = set()
+    for record in records:
+        if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+            raise ValueError("Manifest contains an invalid file record.")
+        raw_path = record["path"]
+        rel = Path(raw_path)
+        if not raw_path or "\\" in raw_path or ":" in raw_path or rel.is_absolute() or ".." in rel.parts or raw_path in (".", "manifest.json"):
+            raise ValueError(f"Unsafe manifest path rejected: {raw_path}")
+        normalized = rel.as_posix()
+        if normalized in seen:
+            raise ValueError(f"Duplicate manifest path: {normalized}")
+        seen.add(normalized)
+        size = record.get("size_bytes")
+        digest = record.get("sha256")
+        if not isinstance(size, int) or size < 0:
+            raise ValueError(f"Invalid size for manifest path: {normalized}")
+        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError(f"Invalid SHA-256 for manifest path: {normalized}")
+        total += size
+    if not isinstance(manifest.get("total_bytes"), int) or manifest["total_bytes"] != total:
+        raise ValueError("Manifest total_bytes does not match file records.")
+    return manifest
+
+
+def verify(snapshot_dir: Path) -> tuple[int, int, list[str]]:
+    snapshot_dir = snapshot_dir.expanduser().resolve()
+    manifest = read_manifest(snapshot_dir)
     checked = 0
     verified_bytes = 0
     failures: list[str] = []
-    for record in manifest.get("files", []):
+    for record in manifest["files"]:
         rel = Path(record["path"])
-        if rel.is_absolute() or ".." in rel.parts:
-            failures.append(f"unsafe manifest path rejected: {rel}")
+        candidate = snapshot_dir / rel
+        # Reject symlinks in every path component, including links that resolve
+        # back inside the snapshot to a different file.
+        cursor = snapshot_dir
+        has_symlink = False
+        for part in rel.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                has_symlink = True
+                break
+        if has_symlink:
+            failures.append(f"symlink rejected: {rel}")
             continue
-        candidate = (snapshot_dir / rel).resolve()
-        if snapshot_dir not in candidate.parents:
+        resolved = candidate.resolve()
+        if snapshot_dir not in resolved.parents:
             failures.append(f"path escapes snapshot rejected: {rel}")
             continue
         try:
@@ -201,7 +264,7 @@ def verify(snapshot_dir: Path) -> tuple[int, int, list[str]]:
                 continue
             size = candidate.stat().st_size
             digest = sha256_file(candidate)
-            if size != int(record["size_bytes"]):
+            if size != record["size_bytes"]:
                 failures.append(f"size mismatch: {rel}")
             elif digest != record["sha256"]:
                 failures.append(f"hash mismatch: {rel}")

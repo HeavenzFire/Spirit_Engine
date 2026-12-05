@@ -13,16 +13,17 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 
 ## Current implementation
 
-- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, and tamper/path-traversal checks.
+- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, and strict manifest/path/symlink checks.
+- `scripts/restore_local_snapshot.py`: verifies a local snapshot and copies it into a separate empty staging directory, refusing source/destination overlap and overwrites.
 - `scripts/upload_snapshot.py`: uploads an already verified snapshot to an S3-compatible bucket only when bucket versioning is enabled; uploads a sanitized manifest last and checks remote object sizes/hash metadata.
 - `scripts/restore_snapshot.py`: downloads a named cloud snapshot into a new staging directory and verifies the manifest, size, and SHA-256 for each file. It never overwrites a live project.
 - `services/guardian/server.py`: read-only health/status API, loopback-only by default (`127.0.0.1:8789`).
 - `config/backup-policy.example.json`: sample policy with placeholder paths and secret/cache exclusions.
-- `deploy/compose.yaml`: optional PostgreSQL metadata store and MinIO object store, with ports bound to loopback and credentials required through environment variables.
+- `deploy/compose.yaml`: optional PostgreSQL metadata store and RustFS object store, with ports bound to loopback and credentials required through environment variables.
 - `tests/test_recovery.py`: unit tests for exclusions, snapshot verification, tamper detection, and unsafe manifest paths.
 - `.github/workflows/tests.yml`: CI test workflow.
 
-The local snapshot and cloud-transfer code is committed, but **it has not yet been validated against a real bucket or completed end-to-end restore**. No cloud account, remote bucket, database schema, scheduled job, or production restore flow is claimed to be connected.
+The local snapshot and staged-restore paths have passed synthetic CI validation. A loopback RustFS 1.0.7 S3-compatible upload/restore round trip has also passed in Linux CI with bucket versioning enabled and SHA-256 verified. **No hosted cloud-provider bucket, user's Windows workstation, production dataset, or production restore flow has been validated.** No cloud account, remote bucket, database schema, or scheduled job is claimed to be connected.
 
 ## Safe first run (PowerShell 5.1 compatible)
 
@@ -40,7 +41,64 @@ The local snapshot and cloud-transfer code is committed, but **it has not yet be
    python .\scripts\recovery.py verify 'E:\HeavenzFire-Recovery\snapshots\first'
    ```
 
+Restore the verified local snapshot into a separate, new staging directory:
+
+```powershell
+python .\scripts\restore_local_snapshot.py 'E:\HeavenzFire-Recovery\snapshots\first' --output 'E:\HeavenzFire-Recovery\restore-staging\local-first'
+```
+
+Compare the restored files with the source fixture by file list, size, and SHA-256 before treating the drill as passed. The restore command does not overwrite existing files or write into the snapshot source. A failed restore may leave partial content in the dedicated staging directory; inspect that directory and use a new empty path for a retry.
+
 Do not run the copy step when the source or destination drive is critically full. The example policy intentionally excludes model blobs, caches, credentials, and dependency trees; add a path or file class only after deciding that it belongs in the backup and confirming the destination can hold it.
+
+## Windows synthetic recovery drill
+
+Run the Windows-only fixture drill from PowerShell 7. It creates synthetic source files under the current user's temp directory and writes snapshots, restore staging, a log, and a JSON result to a dedicated destination folder. It refuses a non-empty destination and never touches a live project.
+
+For a separate-volume test, replace `E:` with an available dedicated volume:
+
+```powershell
+pwsh -File .\scripts\test_windows_recovery.ps1 -DestinationRoot 'E:\HF-Recovery-Drill' -RequireSeparateVolume
+```
+
+The script exercises plan, snapshot, verify, controlled tamper detection, a clean staged restore, and SHA-256 comparison. It leaves evidence in the destination folder. Without `-RequireSeparateVolume`, it can run on one volume, but the result explicitly records that limitation. The synthetic drill passed on GitHub Actions Windows runners in push run #198 and pull-request run #199; this is not a test of the user's workstation or physical storage.
+
+## Local RustFS S3-compatible round-trip test
+
+The S3 smoke test uses **RustFS 1.0.7** on loopback. It does not contact a cloud provider. The harness refuses non-loopback endpoints and requires a bucket name beginning with `hf-recovery-test-`. It creates a unique snapshot prefix and retains test objects; it does not delete bucket data.
+
+In PowerShell, set throwaway credentials and start a disposable local RustFS container:
+
+```powershell
+$env:RUSTFS_ACCESS_KEY = 'hf-local-test'
+$env:RUSTFS_SECRET_KEY = 'set-a-unique-local-test-password'
+docker run -d --rm --name hf-rustfs-test `
+  -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
+  -e "RUSTFS_ACCESS_KEY=$env:RUSTFS_ACCESS_KEY" `
+  -e "RUSTFS_SECRET_KEY=$env:RUSTFS_SECRET_KEY" `
+  -e "RUSTFS_ADDRESS=:9000" `
+  -e "RUSTFS_CONSOLE_ADDRESS=:9001" `
+  -e "RUSTFS_CONSOLE_ENABLE=true" `
+  rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c /data
+
+python -m pip install -r .\requirements-cloud.txt
+$env:HF_S3_ENDPOINT_URL = 'http://127.0.0.1:9000'
+$env:HF_S3_TEST_BUCKET = 'hf-recovery-test-local'
+$env:HF_S3_ACCESS_KEY_ID = $env:RUSTFS_ACCESS_KEY
+$env:HF_S3_SECRET_ACCESS_KEY = $env:RUSTFS_SECRET_KEY
+$env:HF_S3_REGION = 'us-east-1'
+python .\scripts\test_s3_compatible_roundtrip.py
+```
+
+The script creates the dedicated test bucket if needed, enables bucket versioning, snapshots synthetic files, uploads the snapshot, restores it into a separate temporary staging directory, and compares file sizes and SHA-256 digests. The container publishes ports only on loopback. These root credentials are for this disposable local test only; they are not a least-privilege production credential design.
+
+Stop the local service when finished:
+
+```powershell
+docker stop hf-rustfs-test
+```
+
+This proves compatibility only with the tested RustFS version and configuration. It does not establish compatibility with every S3 provider, cloud account security, object immutability, or production readiness.
 
 ## S3-compatible upload and restore
 
@@ -82,13 +140,14 @@ The service rejects non-loopback binds. It is intentionally read-only and does n
 
 ## Optional data services
 
-`deploy/compose.yaml` defines PostgreSQL and MinIO with ports published only on `127.0.0.1`. Set `HF_DB_PASSWORD`, `HF_OBJECT_USER`, and `HF_OBJECT_PASSWORD` in the launching shell or a properly protected local secret manager before running Compose. Do not commit a `.env` file. Use unique strong secrets and do not expose these ports to the internet. PostgreSQL is currently provisioned as an optional component; the snapshot metadata has not yet been wired to it.
+`deploy/compose.yaml` defines PostgreSQL and RustFS with ports published only on `127.0.0.1`. Set `HF_DB_PASSWORD`, `HF_OBJECT_USER`, and `HF_OBJECT_PASSWORD` in the launching shell or a properly protected local secret manager before running Compose. Do not commit a `.env` file. Use unique strong secrets and do not expose these ports to the internet. PostgreSQL is currently provisioned as an optional component; the snapshot metadata has not yet been wired to it.
 
 ## Next milestones
 
-- [ ] Run CI and fix any test failures.
-- [ ] Test a snapshot and restore drill on a separate volume.
-- [ ] Test upload/download against a versioned S3-compatible bucket.
+- [x] Run CI: latest push run #198 and pull-request run #199 passed on Linux and Windows.
+- [ ] Repeat the synthetic snapshot/restore drill on the user's Windows workstation and a separate physical volume.
+- [x] Test upload/download against a versioned loopback RustFS 1.0.7 S3-compatible bucket in Linux CI.
+- [ ] Test upload/download against a hosted S3-compatible provider using a dedicated least-privilege test identity.
 - [ ] Add a transactional metadata schema and structured audit log.
 - [ ] Add signed manifests and key-rotation instructions.
 - [ ] Add scheduled backups and restore drills with alerts, not automatic destructive actions.
