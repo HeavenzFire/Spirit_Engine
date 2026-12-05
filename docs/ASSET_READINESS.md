@@ -2,7 +2,7 @@
 
 **Asset:** Spirit Engine Recovery Fabric  
 **Assessment date:** 2026-12-05  
-**Assessment basis:** Default-branch source and documentation inspection through GitHub. No local machine, cloud bucket, or customer environment was accessed.
+**Assessment basis:** Productization-branch source and documentation inspection through GitHub. CI was run on GitHub-hosted Ubuntu; no local Windows machine, cloud bucket, or customer environment was accessed.
 
 ## Executive status
 
@@ -22,7 +22,8 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
 | CI | `.github/workflows/tests.yml` | GitHub Actions run #76 passed on the productization branch; 15 tests completed successfully | Repeat on PR merge ref and preserve final logs |
-| Security | README and source review | Least-privilege and no-secret-in-Git rules are documented | Independent threat model, dependency scan, security review |
+| Security | README, source review, `docs/THREAT_MODEL.md` | Initial threat model documents trust boundaries, controls, and material residual risks | Independent security review, Windows/reparse-point testing, dependency scan, signed-manifest design |
+| IP and dependencies | `docs/IP_PROVENANCE.md`, requirements and Compose inspection | Initial provenance register identifies missing license/notice, unpinned dependency and image/action references | Per-file authorship evidence, full SBOM/lockfile, license compatibility review, contributor/assignment checks |
 | Commercial traction | No customer/revenue evidence inspected | Unknown; no traction claim made | Design partners, paid pilot, retention and willingness-to-pay evidence |
 
 ## Scope and ownership checks
@@ -44,8 +45,10 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 - [ ] Complete a restore drill into a separate, empty staging directory and compare file hashes.
 - [ ] Exercise interrupted copy, interrupted upload, interrupted restore, low disk space, locked files, symlinks, and malformed manifests.
 - [ ] Complete a versioned S3-compatible bucket round trip using a dedicated least-privilege test identity.
-- [ ] Add a threat model and document key/manifest custody limitations.
-- [ ] Complete dependency/license and first-party provenance inventory.
+- [x] Add an initial threat model and document key/manifest custody limitations.
+- [x] Create an initial IP/dependency provenance register.
+- [ ] Complete per-file authorship evidence, full SBOM/lockfile, license compatibility, and contributor/assignment review.
+- [ ] Obtain an independent security review.
 - [ ] Obtain feedback from at least three target operators; document pain, current alternatives, and willingness to pay.
 - [ ] Convert one pilot into a repeatable deployment guide and customer-approved case study.
 
@@ -58,7 +61,7 @@ Until those exist, describe this as a prototype with a defined commercialization
 
 ## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, run **#76**, completed successfully for branch commit `2a5a856d39a08cd5a3748e8d89865ab2329f78ec`.
+GitHub Actions workflow **Recovery tests**, runs **#78** (push) and **#79** (pull request), completed successfully for PR head commit `16a77437263f17aeb93f48f41af48d8ffbfc5262`.
 
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
@@ -68,4 +71,5 @@ GitHub Actions workflow **Recovery tests**, run **#76**, completed successfully 
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555106091
+Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555146718  
+PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555150579
