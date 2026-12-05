@@ -8,7 +8,7 @@
 - No root LICENSE or NOTICE file was found during this inspection.
 - No pyproject.toml, setup.cfg, package.json, Pipfile.lock, requirements.txt, or .gitmodules file was found at the inspected paths.
 - The only inspected Python dependency declaration is requirements-cloud.txt, which declares boto3 >=1.35,<2 without an exact lock or hashes.
-- The Compose file references postgres:17-alpine and rustfs/rustfs:1.0.7. RustFS is pinned by version tag, not by immutable digest; PostgreSQL is not pinned by digest.
+- The Compose file references postgres:17-alpine and rustfs/rustfs:1.0.7. RustFS is pinned by version tag and multi-platform index digest; PostgreSQL is not pinned by digest.
 - GitHub Actions references actions/checkout@v4 and actions/setup-python@v5 by major-version tags rather than immutable commit SHAs.
 - The relocated scripts/toroid_cloud_visualization.py imports NumPy and Matplotlib, but no dependency declaration for those packages was found in the inspected root files.
 
