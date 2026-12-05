@@ -56,8 +56,7 @@ def walk_policy(policy: dict[str, Any]):
     for root_index, raw_root in enumerate(policy["source_roots"]):
         root = Path(raw_root).expanduser()
         if not root.exists() or not root.is_dir():
-            print(f"WARNING missing source root: {root}", file=sys.stderr)
-            continue
+            raise FileNotFoundError(f"Configured source root is missing or not a directory: {root}")
         root = root.resolve()
         for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
             current_path = Path(current)
@@ -205,7 +204,7 @@ def read_manifest(snapshot_dir: Path) -> dict[str, Any]:
             raise ValueError("Manifest contains an invalid file record.")
         raw_path = record["path"]
         rel = Path(raw_path)
-        if not raw_path or "\\" in raw_path or rel.is_absolute() or ".." in rel.parts or raw_path in (".", "manifest.json"):
+        if not raw_path or "\\" in raw_path or ":" in raw_path or rel.is_absolute() or ".." in rel.parts or raw_path in (".", "manifest.json"):
             raise ValueError(f"Unsafe manifest path rejected: {raw_path}")
         normalized = rel.as_posix()
         if normalized in seen:
