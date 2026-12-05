@@ -60,8 +60,8 @@ class RecoveryTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["files"][0]["path"] = "../outside.txt"
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        _, _, failures = verify(self.destination)
-        self.assertTrue(any("unsafe manifest path" in item for item in failures))
+        with self.assertRaises(ValueError):
+            verify(self.destination)
 
     def test_local_restore_matches_source_hash(self):
         from scripts.recovery import sha256_file
