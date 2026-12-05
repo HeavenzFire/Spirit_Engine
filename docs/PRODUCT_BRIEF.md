@@ -16,15 +16,17 @@ Spirit Engine creates an allowlist-based file snapshot, records file sizes and S
 ## Current implemented scope (source-inspection summary)
 
 - Local planning and snapshot workflow in `scripts/recovery.py`.
-- SHA-256 verification and manifest-based integrity checks.
+- Strict manifest validation, SHA-256 verification, duplicate-path checks, path traversal rejection, and symlink rejection.
+- Local staged restore into a separate empty directory with no-overwrite and source/destination overlap protections.
 - Exclusion controls for configured directories, file names, extensions, symlinks, and maximum file size.
 - Refusal to write into a non-empty snapshot destination; capacity preflight before copying.
 - Optional S3-compatible upload in `scripts/upload_snapshot.py`, requiring bucket versioning and checking remote object size and SHA-256 metadata.
-- Optional restore staging in `scripts/restore_snapshot.py`; rejects unsafe relative paths and refuses overwrite of existing files.
+- Local restore staging in `scripts/restore_local_snapshot.py`; verifies the snapshot and restored file hashes, and refuses source/destination overlap and overwrites.
+- Optional S3-compatible restore staging in `scripts/restore_snapshot.py`; rejects unsafe relative paths and refuses overwrite of existing files.
 - Read-only loopback status API in `services/guardian/server.py`, as documented in the repository README.
 - Unit tests and a GitHub Actions workflow invoking Python unittest discovery.
 
-These bullets describe code and repository configuration inspected on the default branch. They are not a claim that a full production backup/restore drill has passed.
+These bullets describe code and repository configuration inspected on the productization branch. The local restore path has CI unit-test coverage, but no Windows workstation or separate-volume operational recovery drill has yet passed.
 
 ## Intended initial customer
 
