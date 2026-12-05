@@ -61,7 +61,7 @@ Before using any cloud account, run the loopback-only RustFS smoke test document
 python .\scripts\test_s3_compatible_roundtrip.py
 ```
 
-The script requires a loopback RustFS endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. The same round trip passed in GitHub Actions push run #153 and pull-request run #154 using RustFS 1.0.7 and one synthetic file. Repeat on the Windows workstation before a local deployment pilot. A RustFS pass is not a hosted cloud-provider compatibility result.
+The script requires a loopback RustFS endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. The same round trip passed in GitHub Actions push run #153 and pull-request run #154 using RustFS 1.0.7 pinned to multi-platform index digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c` and one synthetic file. Repeat on the Windows workstation before a local deployment pilot. A RustFS pass is not a hosted cloud-provider compatibility result.
 
 ## Next test layer
 
