@@ -53,15 +53,15 @@ A local drill passes only when:
 
 A pass applies only to the tested environment and fixture. It does not prove cloud-provider compatibility, ransomware resistance, immutability, disaster-recovery readiness, or performance on production datasets.
 
-## Local S3-compatible smoke test
+## Local RustFS S3-compatible smoke test
 
-Before using any cloud account, run the loopback-only MinIO smoke test documented in the README:
+Before using any cloud account, run the loopback-only RustFS smoke test documented in the README:
 
 ```powershell
-python .\scripts\test_minio_roundtrip.py
+python .\scripts\test_s3_compatible_roundtrip.py
 ```
 
-The script requires a local MinIO endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. Record the MinIO image version/digest and the test output. A local MinIO pass is not a cloud-provider compatibility result.
+The script requires a local RustFS endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. Record the RustFS image version/digest and the test output. A local RustFS pass is not a cloud-provider compatibility result.
 
 ## Next test layer
 
