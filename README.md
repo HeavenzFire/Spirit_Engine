@@ -60,15 +60,15 @@ In PowerShell, set throwaway local MinIO credentials and start only the object-s
 ```powershell
 $env:HF_OBJECT_USER = 'hf-local-test'
 $env:HF_OBJECT_PASSWORD = 'set-a-unique-local-test-password'
-docker compose -f .\\deploy\\compose.yaml up -d object-store
+docker compose -f .\deploy\compose.yaml up -d object-store
 
-python -m pip install -r .\\requirements-cloud.txt
+python -m pip install -r .\requirements-cloud.txt
 $env:HF_S3_ENDPOINT_URL = 'http://127.0.0.1:9000'
 $env:HF_S3_TEST_BUCKET = 'hf-recovery-test-local'
 $env:HF_S3_ACCESS_KEY_ID = $env:HF_OBJECT_USER
 $env:HF_S3_SECRET_ACCESS_KEY = $env:HF_OBJECT_PASSWORD
 $env:HF_S3_REGION = 'us-east-1'
-python .\\scripts\\test_minio_roundtrip.py
+python .\scripts\test_minio_roundtrip.py
 ```
 
 The script creates the dedicated test bucket if needed, enables bucket versioning, snapshots synthetic files, uploads the snapshot, restores it into a separate temporary staging directory, and compares file sizes and SHA-256 digests. The Compose service publishes ports only on loopback. These root credentials are for this disposable local test only; they are not a least-privilege production credential design.
@@ -76,7 +76,7 @@ The script creates the dedicated test bucket if needed, enables bucket versionin
 Stop the local service when finished:
 
 ```powershell
-docker compose -f .\\deploy\\compose.yaml stop object-store
+docker compose -f .\deploy\compose.yaml stop object-store
 ```
 
 This proves compatibility only with the tested local MinIO version and configuration. It does not establish compatibility with every S3 provider, cloud account security, object immutability, or production readiness.
