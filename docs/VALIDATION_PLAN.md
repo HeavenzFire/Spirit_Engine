@@ -22,8 +22,8 @@
 6. Run snapshot mode to a new empty destination.
 7. Run verify mode and preserve the manifest and output.
 8. Modify one copied fixture file and confirm verification reports a mismatch.
-9. Recreate a clean snapshot and restore it into a different empty staging directory.
-10. Compare source and restored file lists, sizes, and SHA-256 digests.
+9. Recreate a clean snapshot and restore it with `scripts/restore_local_snapshot.py` into a different empty staging directory.
+10. Compare source and restored file lists, sizes, and SHA-256 digests; retain the restore command output.
 11. Record all failures, skipped files, and manual interventions. Do not omit failed runs from the report.
 
 ## Required report fields
@@ -47,7 +47,7 @@ A local drill passes only when:
 - snapshot completes without overwriting existing content;
 - verification reports every expected file with no failures;
 - a deliberately modified snapshot file is detected;
-- a clean restore completes in a separate staging directory;
+- a clean local restore completes in a separate staging directory without overwriting files;
 - every restored file matches the original fixture's SHA-256 digest;
 - all commands, outputs, and the commit SHA are retained.
 
