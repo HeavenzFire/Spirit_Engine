@@ -18,6 +18,12 @@ jobs:
           python-version: '3.12'
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Validate Docker Compose configuration
+        env:
+          HF_DB_PASSWORD: ci-only-dummy-password
+          HF_OBJECT_USER: hf-ci-user
+          HF_OBJECT_PASSWORD: hf-ci-secret-password
+        run: docker compose -f deploy/compose.yaml config --quiet
       - name: Run loopback RustFS S3 upload and restore round trip
         env:
           HF_S3_ENDPOINT_URL: http://127.0.0.1:9000
