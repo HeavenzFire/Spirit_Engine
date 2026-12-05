@@ -55,7 +55,7 @@ A pass applies only to the tested environment and fixture. It does not prove clo
 
 ## Windows synthetic recovery drill
 
-The PowerShell fixture script `scripts/test_windows_recovery.ps1` passed in GitHub Actions on Windows in runs #195 and #196. It ran the 19-test suite, completed a plan/snapshot/verify/tamper/restore flow, and reported `separate_volume=true`; original and restored SHA-256 values matched. The run retained a JSON report and log as a 14-day artifact. Repeat this drill on the target workstation and a user-controlled separate volume before a deployment pilot.
+The PowerShell fixture script `scripts/test_windows_recovery.ps1` passed in GitHub Actions on Windows in runs #198 and #199. Each run passed the 19-test Python suite, completed a plan/snapshot/verify/tamper/restore flow, and reported `separate_volume=true`; original and restored SHA-256 values matched. The run retained a JSON report and log as a 14-day artifact. Repeat this drill on the target workstation and a user-controlled separate volume before a deployment pilot.
 
 ## Local RustFS S3-compatible smoke test
 
@@ -65,7 +65,7 @@ Before using any cloud account, run the loopback-only RustFS smoke test document
 python .\scripts\test_s3_compatible_roundtrip.py
 ```
 
-The script requires a loopback RustFS endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. The same round trip passed in GitHub Actions push run #177 and pull-request run #178 using RustFS 1.0.7 pinned to multi-platform index digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c` and one synthetic file; Docker Compose configuration validation also passed. Repeat on the Windows workstation before a local deployment pilot. A RustFS pass is not a hosted cloud-provider compatibility result.
+The script requires a loopback RustFS endpoint, a dedicated test bucket name beginning with `hf-recovery-test-`, and throwaway test credentials. It enables bucket versioning, creates a synthetic fixture, runs snapshot/upload/restore, and compares restored SHA-256 digests. It retains remote test objects and performs no bucket deletion. The same round trip passed in GitHub Actions push run #198 and pull-request run #199 using RustFS 1.0.7 pinned to multi-platform index digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c` and one synthetic file; Docker Compose configuration validation also passed. Repeat on the Windows workstation before a local deployment pilot. A RustFS pass is not a hosted cloud-provider compatibility result.
 
 ## Next test layer
 
