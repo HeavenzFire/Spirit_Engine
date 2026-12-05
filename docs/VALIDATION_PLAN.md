@@ -53,6 +53,10 @@ A local drill passes only when:
 
 A pass applies only to the tested environment and fixture. It does not prove cloud-provider compatibility, ransomware resistance, immutability, disaster-recovery readiness, or performance on production datasets.
 
+## Windows synthetic recovery drill
+
+The PowerShell fixture script `scripts/test_windows_recovery.ps1` passed in GitHub Actions on Windows in runs #188 and #189. It ran the 19-test suite, completed a plan/snapshot/verify/tamper/restore flow, and reported `separate_volume=true`; original and restored SHA-256 values matched. The run retained a JSON report and log as a 14-day artifact. Repeat this drill on the target workstation and a user-controlled separate volume before a deployment pilot.
+
 ## Local RustFS S3-compatible smoke test
 
 Before using any cloud account, run the loopback-only RustFS smoke test documented in the README:
