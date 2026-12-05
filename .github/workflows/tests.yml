@@ -69,4 +69,12 @@ jobs:
         shell: pwsh
         run: |
           $destination = Join-Path $env:RUNNER_TEMP ("hf-recovery-windows-drill-" + $env:GITHUB_RUN_ID)
+          "HF_RECOVERY_DRILL_DIR=$destination" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           .\scripts\test_windows_recovery.ps1 -DestinationRoot $destination
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-recovery-evidence-${{ github.run_id }}
+          path: ${{ env.HF_RECOVERY_DRILL_DIR }}
+          if-no-files-found: warn
+          retention-days: 14
