@@ -18,6 +18,7 @@ Spirit Engine creates an allowlist-based file snapshot, records file sizes and S
 - Local planning and snapshot workflow in `scripts/recovery.py`.
 - Strict manifest validation, SHA-256 verification, duplicate-path checks, path traversal rejection, and symlink rejection.
 - Local staged restore into a separate empty directory with no-overwrite and source/destination overlap protections.
+- Windows synthetic recovery drill in `scripts/test_windows_recovery.ps1`; GitHub-hosted Windows CI ran the drill across separate volume roots and confirmed matching SHA-256 hashes.
 - Exclusion controls for configured directories, file names, extensions, symlinks, and maximum file size.
 - Refusal to write into a non-empty or source-overlapping snapshot destination; missing configured source roots fail closed; capacity preflight before copying.
 - Optional S3-compatible upload in `scripts/upload_snapshot.py`, requiring bucket versioning and checking remote object size and SHA-256 metadata.
