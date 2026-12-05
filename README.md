@@ -23,7 +23,7 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 - `tests/test_recovery.py`: unit tests for exclusions, snapshot verification, tamper detection, and unsafe manifest paths.
 - `.github/workflows/tests.yml`: CI test workflow.
 
-The local snapshot and cloud-transfer code is committed, but **it has not yet been validated against a real bucket or completed end-to-end restore**. No cloud account, remote bucket, database schema, scheduled job, or production restore flow is claimed to be connected.
+The local snapshot and staged-restore paths have passed synthetic CI validation. A loopback RustFS 1.0.7 S3-compatible upload/restore round trip has also passed in Linux CI with bucket versioning enabled and SHA-256 verified. **No hosted cloud-provider bucket, user's Windows workstation, production dataset, or production restore flow has been validated.** No cloud account, remote bucket, database schema, or scheduled job is claimed to be connected.
 
 ## Safe first run (PowerShell 5.1 compatible)
 
@@ -61,7 +61,7 @@ For a separate-volume test, replace `E:` with an available dedicated volume:
 pwsh -File .\scripts\test_windows_recovery.ps1 -DestinationRoot 'E:\HF-Recovery-Drill' -RequireSeparateVolume
 ```
 
-The script exercises plan, snapshot, verify, controlled tamper detection, a clean staged restore, and SHA-256 comparison. It leaves evidence in the destination folder. Without `-RequireSeparateVolume`, it can run on one volume, but the result explicitly records that limitation.
+The script exercises plan, snapshot, verify, controlled tamper detection, a clean staged restore, and SHA-256 comparison. It leaves evidence in the destination folder. Without `-RequireSeparateVolume`, it can run on one volume, but the result explicitly records that limitation. The synthetic drill passed on GitHub Actions Windows runners in push run #198 and pull-request run #199; this is not a test of the user's workstation or physical storage.
 
 ## Local RustFS S3-compatible round-trip test
 
@@ -144,9 +144,10 @@ The service rejects non-loopback binds. It is intentionally read-only and does n
 
 ## Next milestones
 
-- [ ] Run CI and fix any test failures.
-- [ ] Test a snapshot and restore drill on a separate volume.
-- [ ] Test upload/download against a versioned S3-compatible bucket.
+- [x] Run CI: latest push run #198 and pull-request run #199 passed on Linux and Windows.
+- [ ] Repeat the synthetic snapshot/restore drill on the user's Windows workstation and a separate physical volume.
+- [x] Test upload/download against a versioned loopback RustFS 1.0.7 S3-compatible bucket in Linux CI.
+- [ ] Test upload/download against a hosted S3-compatible provider using a dedicated least-privilege test identity.
 - [ ] Add a transactional metadata schema and structured audit log.
 - [ ] Add signed manifests and key-rotation instructions.
 - [ ] Add scheduled backups and restore drills with alerts, not automatic destructive actions.
