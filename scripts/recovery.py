@@ -205,7 +205,7 @@ def read_manifest(snapshot_dir: Path) -> dict[str, Any]:
             raise ValueError("Manifest contains an invalid file record.")
         raw_path = record["path"]
         rel = Path(raw_path)
-        if not raw_path or "\\\\" in raw_path or rel.is_absolute() or ".." in rel.parts or raw_path in (".", "manifest.json"):
+        if not raw_path or "\\" in raw_path or rel.is_absolute() or ".." in rel.parts or raw_path in (".", "manifest.json"):
             raise ValueError(f"Unsafe manifest path rejected: {raw_path}")
         normalized = rel.as_posix()
         if normalized in seen:
