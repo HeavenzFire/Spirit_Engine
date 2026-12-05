@@ -38,7 +38,7 @@
 |---|---|---|
 | Manifest path traversal or absolute-path restore | Manifest paths are validated; local and cloud restore constrain resolved targets | Add fuzz/property tests for platform-specific path forms and race conditions |
 | Symlink substitution inside snapshot | Verifier rejects symlink components for manifest-listed files | Filesystem race between verification and later copy remains possible; use descriptor-relative/no-follow APIs where supported |
-| Snapshot destination inside source tree | Snapshot rejects source/destination overlap | Validate on Windows, junctions, mount points, and network shares |
+| Snapshot destination inside source tree | Snapshot rejects source/destination overlap; missing configured source roots fail closed | Validate on Windows, junctions, mount points, and network shares |
 | Payload corruption or simple tampering | SHA-256 and file-size checks; tamper test in CI | SHA-256 alone does not authenticate who created a manifest |
 | Attacker changes payload and manifest together | No cryptographic signature currently implemented | Sign manifests with a separately protected key; document key custody and rotation |
 | Privileged attacker deletes or rewrites backups | Object-store versioning is required by cloud scripts | Versioning is not immutability; add Object Lock/retention where supported, separate admin identities, and offline copy |
@@ -56,6 +56,7 @@
 - Never restore directly into a live source directory.
 - Never follow symlinks from a manifest path.
 - Never trust a manifest until schema, counts, sizes, digests, and paths validate.
+- Never silently convert a missing configured source root into an empty successful snapshot.
 - Never treat bucket versioning as WORM/immutability.
 - Never claim ransomware resistance while backup credentials are reachable from the source host.
 - Never log access keys, secret keys, or raw environment dumps.
