@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -50,6 +51,11 @@ def excluded(path: Path, policy: dict[str, Any]) -> bool:
     return False
 
 
+def _raise_walk_error(error: OSError) -> None:
+    """Fail closed when the filesystem walker cannot inspect a directory."""
+    raise error
+
+
 def walk_policy(policy: dict[str, Any]):
     excluded_dirs = set(policy.get("exclude_directory_names", []))
     max_bytes = int(policy.get("max_file_size_mb", 512)) * 1024 * 1024
@@ -58,7 +64,9 @@ def walk_policy(policy: dict[str, Any]):
         if not root.exists() or not root.is_dir():
             raise FileNotFoundError(f"Configured source root is missing or not a directory: {root}")
         root = root.resolve()
-        for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+        for current, dirs, files in os.walk(
+            root, topdown=True, followlinks=False, onerror=_raise_walk_error
+        ):
             current_path = Path(current)
             dirs[:] = [
                 name for name in dirs
@@ -67,16 +75,19 @@ def walk_policy(policy: dict[str, Any]):
             ]
             for name in files:
                 source = current_path / name
-                try:
-                    if excluded(source, policy):
-                        continue
-                    size = source.stat(follow_symlinks=False).st_size
-                    if size > max_bytes:
-                        continue
-                    relative = source.relative_to(root)
-                    yield root_index, root, source, relative, size
-                except (OSError, ValueError):
+                if excluded(source, policy):
                     continue
+                try:
+                    info = source.stat(follow_symlinks=False)
+                except OSError as exc:
+                    raise OSError(f"Unable to inspect configured source file: {source}") from exc
+                if not stat.S_ISREG(info.st_mode):
+                    raise ValueError(f"Unsupported non-regular source file: {source}")
+                size = info.st_size
+                if size > max_bytes:
+                    continue
+                relative = source.relative_to(root)
+                yield root_index, root, source, relative, size
 
 
 def build_plan(policy: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
