@@ -19,9 +19,9 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Integrity verification | `scripts/recovery.py`, `tests/test_recovery.py` | SHA-256 manifest verification and tamper test are present | Larger corpus, edge cases, repeatability results |
 | Secret/dependency exclusions | `tests/test_recovery.py` | Test covers exclusion of `.env` and `node_modules` | Test symlinks, nested paths, Windows ACL/locked-file behavior |
 | Cloud upload | `scripts/upload_snapshot.py` | Optional S3-compatible upload checks bucket versioning, object size, and SHA-256 metadata | Real versioned test bucket run; provider compatibility; failure/retry tests |
-| Staged restore | `scripts/restore_snapshot.py` | Restore validates manifest and files into a staging directory | Real round-trip restore and interruption/retry tests |
+| Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
-| CI | `.github/workflows/tests.yml` | Workflow is configured to run unittest discovery on pushes and pull requests | Successful current workflow run and retained URL/log |
+| CI | `.github/workflows/tests.yml` | GitHub Actions run #76 passed on the productization branch; 15 tests completed successfully | Repeat on PR merge ref and preserve final logs |
 | Security | README and source review | Least-privilege and no-secret-in-Git rules are documented | Independent threat model, dependency scan, security review |
 | Commercial traction | No customer/revenue evidence inspected | Unknown; no traction claim made | Design partners, paid pilot, retention and willingness-to-pay evidence |
 
@@ -39,7 +39,7 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 
 ## Current readiness gates
 
-- [ ] Reproduce CI from a clean checkout and capture a successful run.
+- [x] Reproduce CI from a clean checkout and capture a successful branch run (15 tests; run #76).
 - [ ] Run local snapshot → verify → tamper test on a representative test corpus.
 - [ ] Complete a restore drill into a separate, empty staging directory and compare file hashes.
 - [ ] Exercise interrupted copy, interrupted upload, interrupted restore, low disk space, locked files, symlinks, and malformed manifests.
@@ -56,16 +56,16 @@ Do not assign a sale price from repository count, lines of code, commits, or con
 Until those exist, describe this as a prototype with a defined commercialization path—not as a revenue-generating business or production-ready platform.
 
 
-## CI evidence update — 2026-12-05
+## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, run **#54**, completed successfully for PR #4's merge commit `c7c18effda962670a50c30f1cadd0158f56f2e5b`.
+GitHub Actions workflow **Recovery tests**, run **#76**, completed successfully for branch commit `2a5a856d39a08cd5a3748e8d89865ab2329f78ec`.
 
-- Environment: GitHub-hosted Ubuntu runner, CPython 3.12.16.
+- Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
-- Result: **10 tests passed** in 0.026 seconds; process exit was successful.
-- Recovery-specific coverage observed in the log: path-traversal rejection, exclusion of configured secret/dependency paths, snapshot-and-verify, and tamper detection.
-- Unified Field ledger tests also passed: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
+- Result: **15 tests passed** in 0.112 seconds; process exit was successful.
+- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and malformed file-count rejection, internal-symlink rejection, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal.
+- Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
 
-This is CI evidence for the test suite on the PR merge ref. It is not a full operational restore drill, a cloud round trip, a Windows compatibility result, a security audit, or proof of production readiness.
+This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47552594466
+Run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555106091
