@@ -44,7 +44,7 @@ The local snapshot and cloud-transfer code is committed, but **it has not yet be
 Restore the verified local snapshot into a separate, new staging directory:
 
 ```powershell
-python .\\scripts\\restore_local_snapshot.py 'E:\\HeavenzFire-Recovery\\snapshots\\first' --output 'E:\\HeavenzFire-Recovery\\restore-staging\\local-first'
+python .\scripts\restore_local_snapshot.py 'E:\HeavenzFire-Recovery\snapshots\first' --output 'E:\HeavenzFire-Recovery\restore-staging\local-first'
 ```
 
 Compare the restored files with the source fixture by file list, size, and SHA-256 before treating the drill as passed. The restore command does not overwrite existing files or write into the snapshot source. A failed restore may leave partial content in the dedicated staging directory; inspect that directory and use a new empty path for a retry.
