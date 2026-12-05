@@ -1,0 +1,58 @@
+# Spirit Engine — First Validation Protocol
+
+**Goal:** Produce one reproducible, auditable local recovery drill before attempting a customer pilot.
+
+## Safety constraints
+
+- Use synthetic or explicitly authorized test data only.
+- Do not point the first run at the live HeavenzFire workspace.
+- Use a dedicated source fixture and a separate, empty destination volume or directory.
+- Do not include credentials, private keys, personal records, model caches, or customer data.
+- Review the plan output before executing a snapshot.
+- Restore only into a new empty staging directory. Never restore over a live project.
+- Preserve the raw command output, test fixture description, tool versions, and resulting manifest.
+
+## Test sequence
+
+1. Start from a clean checkout of a recorded commit.
+2. Record Python version, operating system, filesystem, source fixture size, and free destination space.
+3. Create a small fixture containing ordinary files, nested directories, and deliberately excluded test files such as a dummy `.env`, dummy key file, and dependency-cache directory. Use fake values only.
+4. Configure the example policy for the fixture paths.
+5. Run plan mode and inspect the proposed file list and total bytes.
+6. Run snapshot mode to a new empty destination.
+7. Run verify mode and preserve the manifest and output.
+8. Modify one copied fixture file and confirm verification reports a mismatch.
+9. Recreate a clean snapshot and restore it into a different empty staging directory.
+10. Compare source and restored file lists, sizes, and SHA-256 digests.
+11. Record all failures, skipped files, and manual interventions. Do not omit failed runs from the report.
+
+## Required report fields
+
+- Commit SHA and repository URL
+- OS, filesystem, Python version
+- Exact commands and exit codes
+- Fixture file count and total bytes
+- Snapshot duration and throughput (only if timed with a documented method)
+- Verification result and number of files checked
+- Tamper-test result
+- Restore result and per-file digest comparison
+- Available/free disk space before and after
+- Logs and manifest SHA-256
+- Deviations, defects, and limitations
+
+## Pass criteria
+
+A local drill passes only when:
+- the plan excludes the deliberately excluded fixture files;
+- snapshot completes without overwriting existing content;
+- verification reports every expected file with no failures;
+- a deliberately modified snapshot file is detected;
+- a clean restore completes in a separate staging directory;
+- every restored file matches the original fixture's SHA-256 digest;
+- all commands, outputs, and the commit SHA are retained.
+
+A pass applies only to the tested environment and fixture. It does not prove cloud-provider compatibility, ransomware resistance, immutability, disaster-recovery readiness, or performance on production datasets.
+
+## Next test layer
+
+After the local drill passes, test S3-compatible upload and restore using a dedicated versioned test bucket and least-privilege credentials. Confirm object hashes and sizes, interrupted-transfer behavior, manifest-last completion semantics, and restoration into a fresh staging directory. Do not use a production bucket for the first integration test.
