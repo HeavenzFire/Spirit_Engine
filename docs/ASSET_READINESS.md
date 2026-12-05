@@ -21,7 +21,7 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | S3-compatible integration | `scripts/upload_snapshot.py`, `scripts/restore_snapshot.py`, `scripts/test_s3_compatible_roundtrip.py` | RustFS 1.0.7 push and PR CI runs #153/#154 passed with the image digest pinned; bucket versioning enabled, one synthetic file uploaded/restored, SHA-256 matched | Repeat on Windows Compose; test a hosted provider with least-privilege credentials, larger/multiple files, and interrupted transfers |
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
-| CI | `.github/workflows/tests.yml` | GitHub Actions runs #153 (push) and #154 (PR) passed; 19 tests and the RustFS 1.0.7 S3 upload/restore round trip completed successfully | Keep CI green on subsequent code changes and add Windows runner coverage |
+| CI | `.github/workflows/tests.yml` | GitHub Actions runs #177 (push) and #178 (PR) passed; 19 tests, Compose configuration validation, and the RustFS 1.0.7 S3 upload/restore round trip completed successfully | Keep CI green on subsequent code changes and add Windows runner coverage |
 | Security | README, source review, `docs/THREAT_MODEL.md` | Initial threat model documents trust boundaries, controls, and material residual risks | Independent security review, Windows/reparse-point testing, dependency scan, signed-manifest design |
 | IP and dependencies | `docs/IP_PROVENANCE.md`, requirements and Compose inspection | Initial provenance register identifies missing license/notice, unpinned dependency and image/action references | Per-file authorship evidence, full SBOM/lockfile, license compatibility review, contributor/assignment checks |
 | Pilot readiness | `docs/PILOT_PLAN.md` | Local-first design-partner pilot scope, entry gates, acceptance criteria, and discovery questions are documented | Recruit design partners, conduct interviews, run approved pilot, and record willingness-to-pay/usage evidence |
@@ -65,15 +65,15 @@ Until those exist, describe this as a prototype with a defined commercialization
 
 ## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, runs **#153** (push) and **#154** (pull request), completed successfully for PR head commit `07b3a2b36772054b650d7a5f27b4fe26050bd89e`.
+GitHub Actions workflow **Recovery tests**, runs **#177** (push) and **#178** (pull request), completed successfully for PR head commit `83a52a89d2a192da332870021e63eaa1589d0c8a`.
 
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
 - Result: **18 tests passed** in 1.072 seconds; process exit was successful.
-- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness ran against a live RustFS 1.0.7 container: bucket versioning was enabled, one synthetic file uploaded and restored, and SHA-256 matched. It is not a hosted-provider test.
+- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness ran against a live RustFS 1.0.7 container pinned by multi-platform image index digest: bucket versioning was enabled, one synthetic file uploaded and restored, and SHA-256 matched. Docker Compose configuration validation also passed. This is not a hosted-provider test.
 - Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556290906  
-PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556294703
+Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556472829  
+PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47556475104
