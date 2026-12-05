@@ -55,3 +55,18 @@ jobs:
           test "$ready" -eq 1
           python -m pip install -r requirements-cloud.txt
           python scripts/test_s3_compatible_roundtrip.py
+
+  windows-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run unit and CLI tests on Windows
+        run: python -m unittest discover -s tests -v
+      - name: Run Windows synthetic recovery drill
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP ("hf-recovery-windows-drill-" + $env:GITHUB_RUN_ID)
+          .\scripts\test_windows_recovery.ps1 -DestinationRoot $destination
