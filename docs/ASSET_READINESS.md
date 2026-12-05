@@ -18,7 +18,7 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Local snapshot | `scripts/recovery.py` | Allowlist-based plan/copy/hash workflow is present in source | Run on representative datasets and preserve logs |
 | Integrity verification | `scripts/recovery.py`, `tests/test_recovery.py` | SHA-256 manifest verification and tamper test are present | Larger corpus, edge cases, repeatability results |
 | Secret/dependency exclusions | `tests/test_recovery.py` | Test covers exclusion of `.env` and `node_modules` | Test symlinks, nested paths, Windows ACL/locked-file behavior |
-| Cloud upload | `scripts/upload_snapshot.py`, `scripts/test_minio_roundtrip.py` | Upload/restore scripts and a loopback-only RustFS smoke-test harness are present; harness is syntax-checked but not executed | Run local MinIO round trip; then test a real versioned provider bucket with a least-privilege test identity |
+| Cloud upload | `scripts/upload_snapshot.py`, `scripts/test_s3_compatible_roundtrip.py` | Upload/restore scripts and a loopback-only RustFS smoke-test harness are present; harness is syntax-checked but not executed | Run local RustFS round trip; then test a real versioned provider bucket with a least-privilege test identity |
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
 | CI | `.github/workflows/tests.yml` | GitHub Actions runs #123 (push) and #124 (PR) passed; 19 tests completed successfully, including the local CLI integration test and RustFS harness syntax check | Keep CI green on subsequent code changes and add Windows runner coverage |
@@ -46,7 +46,7 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 - [ ] Repeat the full local drill on Windows 11 and a separate physical volume with a representative, authorized dataset.
 - [x] Add CI checks for symlinks, malformed manifests, path traversal, missing roots, and source/destination overlap.
 - [ ] Exercise interrupted copy/restore, low disk space, locked files, NTFS junctions/reparse points, and Windows ACL behavior.
-- [ ] Run the loopback-only MinIO round-trip harness against the local Compose service.
+- [ ] Run the loopback-only RustFS round-trip harness against the local Compose service.
 - [ ] Complete a versioned cloud S3-compatible bucket round trip using a dedicated least-privilege test identity.
 - [x] Add an initial threat model and document key/manifest custody limitations.
 - [x] Create an initial IP/dependency provenance register.
@@ -69,7 +69,7 @@ GitHub Actions workflow **Recovery tests**, runs **#123** (push) and **#124** (p
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
 - Result: **18 tests passed** in 1.072 seconds; process exit was successful.
-- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback MinIO harness also passed a syntax-compilation test; it was not executed against a running MinIO service.
+- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files. The loopback RustFS harness also passed a syntax-compilation test; it was not executed against a running RustFS service.
 - Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
