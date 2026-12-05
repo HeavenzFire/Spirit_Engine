@@ -51,6 +51,18 @@ Compare the restored files with the source fixture by file list, size, and SHA-2
 
 Do not run the copy step when the source or destination drive is critically full. The example policy intentionally excludes model blobs, caches, credentials, and dependency trees; add a path or file class only after deciding that it belongs in the backup and confirming the destination can hold it.
 
+## Windows synthetic recovery drill
+
+Run the Windows-only fixture drill from PowerShell 7. It creates synthetic source files under the current user's temp directory and writes snapshots, restore staging, a log, and a JSON result to a dedicated destination folder. It refuses a non-empty destination and never touches a live project.
+
+For a separate-volume test, replace `E:` with an available dedicated volume:
+
+```powershell
+pwsh -File .\scripts\test_windows_recovery.ps1 -DestinationRoot 'E:\HF-Recovery-Drill' -RequireSeparateVolume
+```
+
+The script exercises plan, snapshot, verify, controlled tamper detection, a clean staged restore, and SHA-256 comparison. It leaves evidence in the destination folder. Without `-RequireSeparateVolume`, it can run on one volume, but the result explicitly records that limitation.
+
 ## Local RustFS S3-compatible round-trip test
 
 The S3 smoke test uses **RustFS 1.0.7** on loopback. It does not contact a cloud provider. The harness refuses non-loopback endpoints and requires a bucket name beginning with `hf-recovery-test-`. It creates a unique snapshot prefix and retains test objects; it does not delete bucket data.
