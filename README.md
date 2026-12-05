@@ -13,7 +13,8 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 
 ## Current implementation
 
-- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, and tamper/path-traversal checks.
+- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, and strict manifest/path/symlink checks.
+- `scripts/restore_local_snapshot.py`: verifies a local snapshot and copies it into a separate empty staging directory, refusing source/destination overlap and overwrites.
 - `scripts/upload_snapshot.py`: uploads an already verified snapshot to an S3-compatible bucket only when bucket versioning is enabled; uploads a sanitized manifest last and checks remote object sizes/hash metadata.
 - `scripts/restore_snapshot.py`: downloads a named cloud snapshot into a new staging directory and verifies the manifest, size, and SHA-256 for each file. It never overwrites a live project.
 - `services/guardian/server.py`: read-only health/status API, loopback-only by default (`127.0.0.1:8789`).
@@ -39,6 +40,14 @@ The local snapshot and cloud-transfer code is committed, but **it has not yet be
    python .\scripts\recovery.py snapshot --config .\config\backup-policy.local.json --output 'E:\HeavenzFire-Recovery\snapshots\first' --execute
    python .\scripts\recovery.py verify 'E:\HeavenzFire-Recovery\snapshots\first'
    ```
+
+Restore the verified local snapshot into a separate, new staging directory:
+
+```powershell
+python .\\scripts\\restore_local_snapshot.py 'E:\\HeavenzFire-Recovery\\snapshots\\first' --output 'E:\\HeavenzFire-Recovery\\restore-staging\\local-first'
+```
+
+Compare the restored files with the source fixture by file list, size, and SHA-256 before treating the drill as passed. The restore command does not overwrite existing files or write into the snapshot source. A failed restore may leave partial content in the dedicated staging directory; inspect that directory and use a new empty path for a retry.
 
 Do not run the copy step when the source or destination drive is critically full. The example policy intentionally excludes model blobs, caches, credentials, and dependency trees; add a path or file class only after deciding that it belongs in the backup and confirming the destination can hold it.
 
