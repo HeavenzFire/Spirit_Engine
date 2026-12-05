@@ -8,7 +8,7 @@
 - No root LICENSE or NOTICE file was found during this inspection.
 - No pyproject.toml, setup.cfg, package.json, Pipfile.lock, requirements.txt, or .gitmodules file was found at the inspected paths.
 - The only inspected Python dependency declaration is requirements-cloud.txt, which declares boto3 >=1.35,<2 without an exact lock or hashes.
-- The Compose file references postgres:17-alpine and minio/minio:latest; the latter is a mutable tag and neither image is pinned by digest in the inspected file.
+- The Compose file references postgres:17-alpine and rustfs/rustfs:1.0.7. RustFS is pinned by version tag, not by immutable digest; PostgreSQL is not pinned by digest.
 - GitHub Actions references actions/checkout@v4 and actions/setup-python@v5 by major-version tags rather than immutable commit SHAs.
 - The relocated scripts/toroid_cloud_visualization.py imports NumPy and Matplotlib, but no dependency declaration for those packages was found in the inspected root files.
 
@@ -35,7 +35,7 @@ These are observations about the inspected branch paths, not proof that no other
 | actions/checkout | .github/workflows/tests.yml uses @v4 | Pin to reviewed commit SHA and record license/provenance |
 | actions/setup-python | .github/workflows/tests.yml uses @v5 | Pin to reviewed commit SHA and record license/provenance |
 | PostgreSQL image | deploy/compose.yaml uses postgres:17-alpine | Pin digest; record image build provenance, license notices, and update policy |
-| MinIO image | deploy/compose.yaml uses minio/minio:latest | Replace mutable tag with reviewed version/digest; record license and update policy |
+| RustFS image | deploy/compose.yaml uses rustfs/rustfs:1.0.7 | Record the digest for the selected platform, verify provenance/SBOM, and review release updates |
 
 Python standard-library modules used by the core local workflow do not require separate package installation, but their Python runtime version and license notices should be included in the release documentation.
 
