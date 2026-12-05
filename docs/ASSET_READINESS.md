@@ -21,7 +21,7 @@ It is **not yet a validated commercial asset**. The largest value gap is operati
 | Cloud upload | `scripts/upload_snapshot.py` | Optional S3-compatible upload checks bucket versioning, object size, and SHA-256 metadata | Real versioned test bucket run; provider compatibility; failure/retry tests |
 | Staged restore | `scripts/restore_local_snapshot.py`, `scripts/restore_snapshot.py` | Local and S3-compatible staged-restore commands are implemented; local restore has CI coverage for SHA-256 equality and overlap refusal | Execute on Windows and a separate volume; cloud round trip and interruption/retry tests |
 | Guardian API | README | Read-only loopback status API is documented | Runtime test, auth/bind review, operational hardening |
-| CI | `.github/workflows/tests.yml` | GitHub Actions runs #97 (push) and #98 (PR) passed on the latest PR head; 17 tests completed successfully | Keep CI green on subsequent code changes and add Windows runner coverage |
+| CI | `.github/workflows/tests.yml` | GitHub Actions runs #101 (push) and #102 (PR) passed; 18 tests completed successfully, including an end-to-end local CLI drill on a synthetic fixture | Keep CI green on subsequent code changes and add Windows runner coverage |
 | Security | README, source review, `docs/THREAT_MODEL.md` | Initial threat model documents trust boundaries, controls, and material residual risks | Independent security review, Windows/reparse-point testing, dependency scan, signed-manifest design |
 | IP and dependencies | `docs/IP_PROVENANCE.md`, requirements and Compose inspection | Initial provenance register identifies missing license/notice, unpinned dependency and image/action references | Per-file authorship evidence, full SBOM/lockfile, license compatibility review, contributor/assignment checks |
 | Commercial traction | No customer/revenue evidence inspected | Unknown; no traction claim made | Design partners, paid pilot, retention and willingness-to-pay evidence |
@@ -40,10 +40,11 @@ Before external licensing, sale, or fundraising, create a complete provenance pa
 
 ## Current readiness gates
 
-- [x] Reproduce CI from a clean checkout and capture successful push and PR runs (17 tests; runs #97 and #98).
-- [ ] Run local snapshot → verify → tamper test on a representative test corpus.
-- [ ] Complete a restore drill into a separate, empty staging directory and compare file hashes.
-- [ ] Exercise interrupted copy, interrupted upload, interrupted restore, low disk space, locked files, symlinks, and malformed manifests.
+- [x] Reproduce CI from a clean checkout and capture successful push and PR runs (18 tests; runs #101 and #102).
+- [x] Exercise plan → snapshot → verify → tamper detection → clean snapshot → staged restore on a synthetic fixture in CI; compare source/restored SHA-256.
+- [ ] Repeat the full local drill on Windows 11 and a separate physical volume with a representative, authorized dataset.
+- [x] Add CI checks for symlinks, malformed manifests, path traversal, missing roots, and source/destination overlap.
+- [ ] Exercise interrupted copy/restore, low disk space, locked files, NTFS junctions/reparse points, and Windows ACL behavior.
 - [ ] Complete a versioned S3-compatible bucket round trip using a dedicated least-privilege test identity.
 - [x] Add an initial threat model and document key/manifest custody limitations.
 - [x] Create an initial IP/dependency provenance register.
@@ -61,15 +62,15 @@ Until those exist, describe this as a prototype with a defined commercialization
 
 ## CI evidence update — 2026-12-05 (current branch)
 
-GitHub Actions workflow **Recovery tests**, runs **#97** (push) and **#98** (pull request), completed successfully for PR head commit `16e957c21715d66e4b9db81358abaf7f7ee157e5`.
+GitHub Actions workflow **Recovery tests**, runs **#101** (push) and **#102** (pull request), completed successfully for PR head commit `9881ac9d0a5a2abafb7ce171320a26e14999d7ae`.
 
 - Environment: GitHub-hosted Ubuntu 26.04 runner, CPython 3.12.16.
 - Command: `python -m unittest discover -s tests -v`.
-- Result: **17 tests passed** in 0.068 seconds; process exit was successful.
-- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal.
+- Result: **18 tests passed** in 1.072 seconds; process exit was successful.
+- Recovery coverage: configured exclusions, snapshot and verification, tamper detection, fail-closed path traversal and Windows drive-path rejection, malformed file-count rejection, internal-symlink rejection, missing-source-root failure, snapshot destination overlap refusal, local staged restore, SHA-256 equality after restore, and restore destination overlap refusal. A separate CLI integration test exercised plan, snapshot, verify, tamper detection, clean snapshot, and staged restore end-to-end against synthetic files.
 - Unified Field ledger coverage: canonical persistent append, invalid kind rejection, verification-evidence export, hash-chain linkage, empty-ledger verification, and payload tamper detection.
 
 This is CI evidence on the productization branch. It is not a Windows workstation run, a separate-volume drill on customer-like data, a cloud bucket round trip, a security audit, or proof of production readiness.
 
-Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555447288  
-PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555454838
+Push run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555527550  
+PR run: https://github.com/HeavenzFire/Spirit_Engine/actions/runs/47555532146
