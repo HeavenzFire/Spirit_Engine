@@ -14,7 +14,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from recovery import read_manifest, sha256_file, verify
+try:
+    from .recovery import read_manifest, sha256_file, verify
+except ImportError:  # direct execution: python scripts/restore_local_snapshot.py
+    from recovery import read_manifest, sha256_file, verify
 
 
 def restore(snapshot_dir: Path, output: Path) -> tuple[int, int]:
