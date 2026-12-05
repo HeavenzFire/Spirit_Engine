@@ -84,6 +84,10 @@ class RecoveryCliIntegrationTests(unittest.TestCase):
             self.assertEqual(digest(original), digest(recovered))
             self.assertFalse((staging / "root-0" / ".env").exists())
 
+    def test_optional_minio_smoke_script_compiles(self):
+        script = ROOT / "scripts" / "test_minio_roundtrip.py"
+        compile(script.read_text(encoding="utf-8"), str(script), "exec")
+
 
 if __name__ == "__main__":
     unittest.main()
