@@ -30,6 +30,8 @@ def _inside(root: Path, candidate: Path) -> bool:
 
 def _load_verified_records(snapshot_dir: Path) -> list[dict]:
     manifest_path = snapshot_dir / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("Snapshot manifest must be a regular, non-symlink file.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise ValueError("Manifest must be a JSON object.")
@@ -56,6 +58,7 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
             raise ValueError("Manifest contains an empty or invalid path.")
         posix_rel = PurePosixPath(raw)
         if (posix_rel.is_absolute() or raw != posix_rel.as_posix()
+                or not posix_rel.parts
                 or any(part in ("", ".", "..") for part in posix_rel.parts)
                 or ":" in posix_rel.parts[0]):
             raise ValueError(f"Unsafe manifest path rejected: {raw}")
@@ -72,7 +75,13 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
             raise ValueError(f"Invalid SHA-256 digest for: {raw}")
 
         rel = Path(*posix_rel.parts)
-        source = (snapshot_dir / rel).resolve()
+        source_candidate = snapshot_dir / rel
+        cursor = snapshot_dir
+        for part in posix_rel.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError(f"Symlink in snapshot path rejected: {raw}")
+        source = source_candidate.resolve()
         if not _inside(snapshot_dir, source) or not source.is_file():
             raise ValueError(f"Missing or unsafe snapshot file: {raw}")
         if source.stat().st_size != size or sha256_file(source) != digest:
@@ -86,14 +95,20 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
 
 
 def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
-    snapshot_dir = snapshot_dir.expanduser().resolve()
+    snapshot_dir = snapshot_dir.expanduser()
+    if snapshot_dir.is_symlink():
+        raise ValueError("Snapshot directory must not be a symlink.")
+    snapshot_dir = snapshot_dir.resolve()
     if not snapshot_dir.is_dir():
         raise ValueError(f"Snapshot directory does not exist: {snapshot_dir}")
 
     # Verify every source record and aggregate before creating staging output.
     records = _load_verified_records(snapshot_dir)
 
-    output = output.expanduser().resolve()
+    output = output.expanduser()
+    if output.is_symlink():
+        raise ValueError("Restore destination must not be a symlink.")
+    output = output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError(f"Refusing to restore into a non-empty destination: {output}")
     output_preexisted = output.exists()
