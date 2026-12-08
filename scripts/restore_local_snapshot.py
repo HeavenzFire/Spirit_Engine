@@ -158,7 +158,9 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
                     if exc.errno not in unsupported_link_errors:
                         raise
                     target_fd = os.open(
-                        target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600
+                        target,
+                        os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0),
+                        0o600
                     )
                     try:
                         with os.fdopen(target_fd, "wb") as dst, temporary.open("rb") as src:
