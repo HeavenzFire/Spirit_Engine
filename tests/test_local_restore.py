@@ -106,6 +106,29 @@ class LocalRestoreTests(unittest.TestCase):
             restore_snapshot(self.snapshot_dir, self.staging)
         self.assertFalse(self.staging.exists())
 
+    def test_restore_rejects_dot_manifest_path(self):
+        manifest_path = self.snapshot_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["path"] = "."
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
+    def test_restore_rejects_symlinked_snapshot_payload(self):
+        link = self.snapshot_dir / "root-0" / "linked.txt"
+        try:
+            link.symlink_to(self.source / "hello.txt")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks unavailable on this platform: {exc}")
+        manifest_path = self.snapshot_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["path"] = "root-0/linked.txt"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
