@@ -159,6 +159,26 @@ class LocalRestoreTests(unittest.TestCase):
                     restore_snapshot(self.snapshot_dir, self.staging)
                 self.assertFalse(self.staging.exists())
 
+    def test_restore_rejects_snapshot_destination_overlap(self):
+        for destination in (self.snapshot_dir, self.snapshot_dir / "staging"):
+            with self.subTest(destination=destination):
+                with self.assertRaises(ValueError):
+                    restore_snapshot(self.snapshot_dir, destination)
+        self.assertFalse((self.snapshot_dir / "staging").exists())
+
+    def test_restore_rejects_symlinked_manifest(self):
+        manifest = self.snapshot_dir / "manifest.json"
+        external_manifest = self.base / "external-manifest.json"
+        manifest.replace(external_manifest)
+        try:
+            manifest.symlink_to(external_manifest)
+        except (OSError, NotImplementedError) as exc:
+            external_manifest.replace(manifest)
+            self.skipTest(f"symlinks unavailable on this platform: {exc}")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
