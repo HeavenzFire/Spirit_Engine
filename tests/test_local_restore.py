@@ -137,7 +137,10 @@ class LocalRestoreTests(unittest.TestCase):
         ):
             count, size = restore_snapshot(self.snapshot_dir, self.staging)
         self.assertEqual(count, 2)
-        self.assertEqual(size, 274)
+        self.assertEqual(
+            size,
+            sum(p.stat().st_size for p in self.source.rglob("*") if p.is_file()),
+        )
         self.assertEqual(
             (self.staging / "root-0" / "hello.txt").read_bytes(),
             (self.source / "hello.txt").read_bytes(),
