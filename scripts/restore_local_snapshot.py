@@ -58,10 +58,20 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
         if (not isinstance(raw, str) or not raw or "\\" in raw or "\x00" in raw):
             raise ValueError("Manifest contains an empty or invalid path.")
         posix_rel = PurePosixPath(raw)
+        windows_reserved = {
+            "CON", "PRN", "AUX", "NUL",
+            *(f"COM{index}" for index in range(1, 10)),
+            *(f"LPT{index}" for index in range(1, 10)),
+        }
         if (posix_rel.is_absolute() or raw != posix_rel.as_posix()
                 or not posix_rel.parts
                 or any(part in ("", ".", "..") for part in posix_rel.parts)
-                or ":" in posix_rel.parts[0]):
+                or any(
+                    any(char in '<>:"|?*' or ord(char) < 32 for char in part)
+                    or part.endswith((" ", "."))
+                    or part.split(".", 1)[0].upper() in windows_reserved
+                    for part in posix_rel.parts
+                )):
             raise ValueError(f"Unsafe manifest path rejected: {raw}")
         if raw in seen:
             raise ValueError(f"Duplicate manifest path rejected: {raw}")
