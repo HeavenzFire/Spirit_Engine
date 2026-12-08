@@ -33,7 +33,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_load_policy_accepts_utf8_bom(self):
         policy_path = self.base / "policy.json"
-        policy_path.write_bytes(b"\\xef\\xbb\\xbf" + json.dumps(self.policy).encode("utf-8"))
+        policy_path.write_bytes(b"\xef\xbb\xbf" + json.dumps(self.policy).encode("utf-8"))
         self.assertEqual(load_policy(policy_path)["schema_version"], 1)
 
     def test_plan_excludes_secrets_and_dependency_trees(self):
