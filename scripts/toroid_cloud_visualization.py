@@ -1,3 +1,6 @@
+#!/usr/bin/env python3
+"""Standalone toroid and cloud coordinate visualization experiment."""
+
 import math
 import random
 import numpy as np

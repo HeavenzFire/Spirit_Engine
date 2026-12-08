@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.recovery import snapshot, verify, build_plan
+from scripts.recovery import snapshot, verify, build_plan, load_policy
 
 
 class RecoveryTests(unittest.TestCase):
@@ -30,6 +30,11 @@ class RecoveryTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_load_policy_accepts_utf8_bom(self):
+        policy_path = self.base / "policy.json"
+        policy_path.write_bytes(b"\xef\xbb\xbf" + json.dumps(self.policy).encode("utf-8"))
+        self.assertEqual(load_policy(policy_path)["schema_version"], 1)
 
     def test_plan_excludes_secrets_and_dependency_trees(self):
         entries, _ = build_plan(self.policy)
