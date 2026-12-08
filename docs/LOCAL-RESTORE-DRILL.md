@@ -43,7 +43,7 @@ python -m unittest discover -s tests -v
 The local restore tests cover exact file reconstruction, refusal to overwrite,
 tampered snapshot rejection, manifest path traversal and malformed paths,
 Windows-style separators, inconsistent aggregate metadata, symlink rejection,
-and rollback after a simulated mid-restore failure (thirteen tests total).
+and rollback after simulated mid-restore failures, including newly created destination parents (fourteen tests total).
 
 ## Scope and limitations
 
