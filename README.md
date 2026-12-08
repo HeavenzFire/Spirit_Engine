@@ -21,7 +21,7 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 - `config/backup-policy.example.json`: sample policy with placeholder paths and secret/cache exclusions.
 - `deploy/compose.yaml`: optional PostgreSQL metadata store and MinIO object store, with ports bound to loopback and credentials required through environment variables.
 - `tests/test_recovery.py`: unit tests for exclusions, snapshot verification, tamper detection, and unsafe manifest paths.
-- `tests/test_local_restore.py`: nine regression tests for reconstruction, integrity, path safety, symlinks, overwrite refusal, and rollback.
+- `tests/test_local_restore.py`: ten regression tests for reconstruction, integrity, path safety, symlinks, overwrite refusal, and rollback.
 - `.github/workflows/tests.yml`: CI test workflow.
 
 The local snapshot and cloud-transfer code is committed, but **it has not yet been validated against a real bucket or completed end-to-end restore**. No cloud account, remote bucket, database schema, scheduled job, or production restore flow is claimed to be connected.
