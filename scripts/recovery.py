@@ -29,7 +29,7 @@ def sha256_file(path: Path) -> str:
 
 
 def load_policy(path: Path) -> dict[str, Any]:
-    policy = json.loads(path.read_text(encoding="utf-8"))
+    policy = json.loads(path.read_text(encoding="utf-8-sig"))
     if policy.get("schema_version") != 1:
         raise ValueError("Unsupported or missing schema_version (expected 1).")
     roots = policy.get("source_roots")
