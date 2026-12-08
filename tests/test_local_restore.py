@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
+import os
 from pathlib import Path
 
 from scripts.recovery import snapshot
@@ -59,6 +61,22 @@ class LocalRestoreTests(unittest.TestCase):
         payload.write_text("tampered", encoding="utf-8")
         with self.assertRaises(ValueError):
             restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
+    def test_restore_rolls_back_partial_staging_on_copy_failure(self):
+        real_link = os.link
+        calls = 0
+
+        def fail_on_second_link(source, target):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError("simulated destination failure")
+            return real_link(source, target)
+
+        with patch("scripts.restore_local_snapshot.os.link", side_effect=fail_on_second_link):
+            with self.assertRaises(OSError):
+                restore_snapshot(self.snapshot_dir, self.staging)
         self.assertFalse(self.staging.exists())
 
     def test_restore_rejects_inconsistent_manifest_total_before_writing(self):
