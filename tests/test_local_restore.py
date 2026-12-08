@@ -1,3 +1,4 @@
+import errno
 import json
 import tempfile
 import unittest
@@ -128,6 +129,19 @@ class LocalRestoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             restore_snapshot(self.snapshot_dir, self.staging)
         self.assertFalse(self.staging.exists())
+
+    def test_restore_falls_back_when_hardlinks_are_unavailable(self):
+        with patch(
+            "scripts.restore_local_snapshot.os.link",
+            side_effect=OSError(errno.EPERM, "hard links unsupported"),
+        ):
+            count, size = restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertEqual(count, 2)
+        self.assertEqual(size, 270)
+        self.assertEqual(
+            (self.staging / "root-0" / "hello.txt").read_bytes(),
+            (self.source / "hello.txt").read_bytes(),
+        )
 
 
 if __name__ == "__main__":
