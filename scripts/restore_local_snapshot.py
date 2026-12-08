@@ -52,7 +52,7 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
         if not isinstance(record, dict):
             raise ValueError("Manifest file records must be JSON objects.")
         raw = record.get("path")
-        if (not isinstance(raw, str) or not raw or "\\\\" in raw or "\x00" in raw):
+        if (not isinstance(raw, str) or not raw or "\\" in raw or "\x00" in raw):
             raise ValueError("Manifest contains an empty or invalid path.")
         posix_rel = PurePosixPath(raw)
         if (posix_rel.is_absolute() or raw != posix_rel.as_posix()
