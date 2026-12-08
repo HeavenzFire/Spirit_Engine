@@ -7,6 +7,7 @@ overwrite existing files. It uses only the Python standard library.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -144,8 +145,29 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
                     raise RuntimeError(f"Restored size mismatch: {record['path']}")
                 if sha256_file(temporary) != record["sha256"]:
                     raise RuntimeError(f"Restored SHA-256 mismatch: {record['path']}")
-                # Atomic create: fail rather than replace a concurrently created file.
-                os.link(temporary, target)
+                # Prefer an atomic hard-link create. Some Windows/external filesystems
+                # do not support hard links, so fall back to an exclusive file create.
+                try:
+                    os.link(temporary, target)
+                except OSError as exc:
+                    unsupported_link_errors = {
+                        errno.EPERM, errno.EACCES, errno.EXDEV,
+                        getattr(errno, "EOPNOTSUPP", errno.EPERM),
+                        getattr(errno, "ENOTSUP", errno.EPERM),
+                    }
+                    if exc.errno not in unsupported_link_errors:
+                        raise
+                    target_fd = os.open(
+                        target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600
+                    )
+                    try:
+                        with os.fdopen(target_fd, "wb") as dst, temporary.open("rb") as src:
+                            shutil.copyfileobj(src, dst, length=1024 * 1024)
+                            dst.flush()
+                            os.fsync(dst.fileno())
+                    except Exception:
+                        target.unlink(missing_ok=True)
+                        raise
                 created_files.append(target)
                 temporary.unlink()
             except Exception:
