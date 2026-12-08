@@ -13,7 +13,7 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 
 ## Current implementation
 
-- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, and tamper/path-traversal checks.
+- `scripts/recovery.py`: allowlist-based file inventory, plan-only mode, snapshot copy, SHA-256 verification, tamper/path-traversal checks, and UTF-8 BOM-compatible policy loading for Windows PowerShell.
 - `scripts/upload_snapshot.py`: uploads an already verified snapshot to an S3-compatible bucket only when bucket versioning is enabled; uploads a sanitized manifest last and checks remote object sizes/hash metadata.
 - `scripts/restore_snapshot.py`: downloads a named cloud snapshot into a new staging directory and verifies the manifest, size, and SHA-256 for each file. It never overwrites a live project.
 - `scripts/restore_local_snapshot.py`: verifies a local snapshot manifest and restores files into a new staging directory. It rejects unsafe paths and symlinks, refuses non-empty destinations and overwrites, rechecks restored file hashes, and rolls back files created by a failed restore.
@@ -21,7 +21,7 @@ A portable, auditable recovery system for HeavenzFire projects and services. It 
 - `config/backup-policy.example.json`: sample policy with placeholder paths and secret/cache exclusions.
 - `deploy/compose.yaml`: optional PostgreSQL metadata store and MinIO object store, with ports bound to loopback and credentials required through environment variables.
 - `tests/test_recovery.py`: unit tests for exclusions, snapshot verification, tamper detection, and unsafe manifest paths.
-- `tests/test_local_restore.py`: thirteen regression tests for reconstruction, integrity, path safety, symlinks, overwrite refusal, and rollback.
+- `tests/test_local_restore.py`: fourteen regression tests for reconstruction, integrity, path safety, symlinks, overwrite refusal, and rollback.
 - `.github/workflows/tests.yml`: CI test workflow.
 
 The local snapshot and cloud-transfer code is committed, but **it has not yet been validated against a real bucket or completed end-to-end restore**. No cloud account, remote bucket, database schema, scheduled job, or production restore flow is claimed to be connected.
