@@ -113,13 +113,17 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
     if not snapshot_dir.is_dir():
         raise ValueError(f"Snapshot directory does not exist: {snapshot_dir}")
 
-    # Verify every source record and aggregate before creating staging output.
-    records = _load_verified_records(snapshot_dir)
-
     output = output.expanduser()
     if output.is_symlink():
         raise ValueError("Restore destination must not be a symlink.")
     output = output.resolve()
+    if (output == snapshot_dir or _inside(snapshot_dir, output)
+            or _inside(output, snapshot_dir)):
+        raise ValueError("Snapshot and restore destination must not overlap.")
+
+    # Verify every source record and aggregate before creating staging output.
+    records = _load_verified_records(snapshot_dir)
+
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError(f"Refusing to restore into a non-empty destination: {output}")
     output_preexisted = output.exists()
