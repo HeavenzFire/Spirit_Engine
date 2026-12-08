@@ -126,7 +126,11 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
 
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError(f"Refusing to restore into a non-empty destination: {output}")
-    output_preexisted = output.exists()
+    missing_output_dirs: list[Path] = []
+    cursor = output
+    while not cursor.exists():
+        missing_output_dirs.append(cursor)
+        cursor = cursor.parent
     output.mkdir(parents=True, exist_ok=True)
 
     created_files: list[Path] = []
@@ -201,9 +205,11 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
                 path.rmdir()
             except OSError:
                 pass
-        if not output_preexisted:
+        # Remove only destination ancestors created by this operation,
+        # from the staging leaf upward; preserve pre-existing directories.
+        for path in missing_output_dirs:
             try:
-                output.rmdir()
+                path.rmdir()
             except OSError:
                 pass
         raise
