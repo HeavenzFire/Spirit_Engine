@@ -80,6 +80,17 @@ class LocalRestoreTests(unittest.TestCase):
                 restore_snapshot(self.snapshot_dir, self.staging)
         self.assertFalse(self.staging.exists())
 
+    def test_restore_rolls_back_new_destination_parent_directories(self):
+        destination = self.base / "new-parent" / "staging"
+        with patch(
+            "scripts.restore_local_snapshot.os.link",
+            side_effect=OSError("simulated destination failure"),
+        ):
+            with self.assertRaises(OSError):
+                restore_snapshot(self.snapshot_dir, destination)
+        self.assertFalse(destination.exists())
+        self.assertFalse(destination.parent.exists())
+
     def test_restore_rejects_inconsistent_manifest_total_before_writing(self):
         manifest_path = self.snapshot_dir / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
