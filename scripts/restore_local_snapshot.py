@@ -51,6 +51,11 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
     seen: set[str] = set()
     verified: list[dict] = []
     calculated_total = 0
+    windows_reserved = {
+        "CON", "PRN", "AUX", "NUL",
+        *(f"COM{index}" for index in range(1, 10)),
+        *(f"LPT{index}" for index in range(1, 10)),
+    }
     for record in records:
         if not isinstance(record, dict):
             raise ValueError("Manifest file records must be JSON objects.")
@@ -58,11 +63,6 @@ def _load_verified_records(snapshot_dir: Path) -> list[dict]:
         if (not isinstance(raw, str) or not raw or "\\" in raw or "\x00" in raw):
             raise ValueError("Manifest contains an empty or invalid path.")
         posix_rel = PurePosixPath(raw)
-        windows_reserved = {
-            "CON", "PRN", "AUX", "NUL",
-            *(f"COM{index}" for index in range(1, 10)),
-            *(f"LPT{index}" for index in range(1, 10)),
-        }
         if (posix_rel.is_absolute() or raw != posix_rel.as_posix()
                 or not posix_rel.parts
                 or any(part in ("", ".", "..") for part in posix_rel.parts)
