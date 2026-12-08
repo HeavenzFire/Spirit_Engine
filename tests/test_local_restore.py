@@ -1,0 +1,75 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.recovery import snapshot
+from scripts.restore_local_snapshot import restore_snapshot
+
+
+class LocalRestoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+        self.source = self.base / "source"
+        self.snapshot_dir = self.base / "snapshot"
+        self.staging = self.base / "staging"
+        self.source.mkdir()
+        (self.source / "nested").mkdir()
+        (self.source / "hello.txt").write_text("verified recovery\n", encoding="utf-8")
+        (self.source / "nested" / "data.bin").write_bytes(bytes(range(256)))
+        self.policy = {
+            "schema_version": 1,
+            "source_roots": [str(self.source)],
+            "destination_root": str(self.snapshot_dir),
+            "exclude_directory_names": [],
+            "exclude_file_names": [],
+            "exclude_extensions": [],
+            "max_file_size_mb": 2,
+        }
+        snapshot(self.policy, self.snapshot_dir)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_restore_reconstructs_exact_files_in_staging(self):
+        count, size = restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertEqual(count, 2)
+        self.assertEqual(size, sum(p.stat().st_size for p in self.source.rglob("*") if p.is_file()))
+        self.assertEqual(
+            (self.staging / "root-0" / "hello.txt").read_bytes(),
+            (self.source / "hello.txt").read_bytes(),
+        )
+        self.assertEqual(
+            (self.staging / "root-0" / "nested" / "data.bin").read_bytes(),
+            (self.source / "nested" / "data.bin").read_bytes(),
+        )
+        self.assertFalse((self.staging / "manifest.json").exists())
+
+    def test_restore_refuses_nonempty_destination(self):
+        self.staging.mkdir()
+        marker = self.staging / "keep.txt"
+        marker.write_text("do not overwrite", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "do not overwrite")
+
+    def test_restore_rejects_tampered_snapshot_before_writing(self):
+        payload = self.snapshot_dir / "root-0" / "hello.txt"
+        payload.write_text("tampered", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
+    def test_restore_rejects_manifest_path_traversal(self):
+        manifest_path = self.snapshot_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["path"] = "../outside.txt"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
