@@ -13,7 +13,7 @@ import os
 import shutil
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def sha256_file(path: Path) -> str:
@@ -31,30 +31,57 @@ def _inside(root: Path, candidate: Path) -> bool:
 def _load_verified_records(snapshot_dir: Path) -> list[dict]:
     manifest_path = snapshot_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Manifest must be a JSON object.")
     if manifest.get("schema_version") != 1 or manifest.get("hash_algorithm") != "sha256":
         raise ValueError("Unsupported manifest schema or hash algorithm.")
+
     records = manifest.get("files")
-    if not isinstance(records, list) or len(records) != int(manifest.get("file_count", -1)):
+    file_count = manifest.get("file_count")
+    total_bytes = manifest.get("total_bytes")
+    if (not isinstance(records, list) or isinstance(file_count, bool)
+            or not isinstance(file_count, int) or len(records) != file_count):
         raise ValueError("Manifest file_count does not match its file records.")
+    if isinstance(total_bytes, bool) or not isinstance(total_bytes, int) or total_bytes < 0:
+        raise ValueError("Manifest total_bytes must be a non-negative integer.")
 
     seen: set[str] = set()
     verified: list[dict] = []
+    calculated_total = 0
     for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("Manifest file records must be JSON objects.")
         raw = record.get("path")
-        if not isinstance(raw, str) or not raw:
+        if (not isinstance(raw, str) or not raw or "\\\\" in raw or "\x00" in raw):
             raise ValueError("Manifest contains an empty or invalid path.")
-        rel = Path(raw)
-        if rel.is_absolute() or ".." in rel.parts or raw in seen:
-            raise ValueError(f"Unsafe or duplicate manifest path rejected: {raw}")
+        posix_rel = PurePosixPath(raw)
+        if (posix_rel.is_absolute() or raw != posix_rel.as_posix()
+                or any(part in ("", ".", "..") for part in posix_rel.parts)
+                or ":" in posix_rel.parts[0]):
+            raise ValueError(f"Unsafe manifest path rejected: {raw}")
+        if raw in seen:
+            raise ValueError(f"Duplicate manifest path rejected: {raw}")
         seen.add(raw)
 
+        size = record.get("size_bytes")
+        digest = record.get("sha256")
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError(f"Invalid size_bytes for: {raw}")
+        if (not isinstance(digest, str) or len(digest) != 64
+                or any(char not in "0123456789abcdef" for char in digest)):
+            raise ValueError(f"Invalid SHA-256 digest for: {raw}")
+
+        rel = Path(*posix_rel.parts)
         source = (snapshot_dir / rel).resolve()
         if not _inside(snapshot_dir, source) or not source.is_file():
             raise ValueError(f"Missing or unsafe snapshot file: {raw}")
-        size = int(record["size_bytes"])
-        if source.stat().st_size != size or sha256_file(source) != record["sha256"]:
+        if source.stat().st_size != size or sha256_file(source) != digest:
             raise ValueError(f"Snapshot integrity verification failed: {raw}")
-        verified.append({"path": rel, "source": source, "size_bytes": size, "sha256": record["sha256"]})
+        calculated_total += size
+        verified.append({"path": rel, "source": source, "size_bytes": size, "sha256": digest})
+
+    if calculated_total != total_bytes:
+        raise ValueError("Manifest total_bytes does not match its file records.")
     return verified
 
 
@@ -63,44 +90,70 @@ def restore_snapshot(snapshot_dir: Path, output: Path) -> tuple[int, int]:
     if not snapshot_dir.is_dir():
         raise ValueError(f"Snapshot directory does not exist: {snapshot_dir}")
 
-    # Verify every source record before creating or writing the staging tree.
+    # Verify every source record and aggregate before creating staging output.
     records = _load_verified_records(snapshot_dir)
 
     output = output.expanduser().resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError(f"Refusing to restore into a non-empty destination: {output}")
+    output_preexisted = output.exists()
     output.mkdir(parents=True, exist_ok=True)
 
+    created_files: list[Path] = []
+    created_dirs: list[Path] = []
     restored_bytes = 0
-    for record in records:
-        target = (output / record["path"]).resolve()
-        if not _inside(output, target):
-            raise ValueError(f"Restore target escapes staging directory: {record['path']}")
-        if target.exists() or target.is_symlink():
-            raise FileExistsError(f"Refusing to overwrite: {target}")
-        target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        for record in records:
+            target = (output / record["path"]).resolve()
+            if not _inside(output, target):
+                raise ValueError(f"Restore target escapes staging directory: {record['path']}")
+            if target.exists() or target.is_symlink():
+                raise FileExistsError(f"Refusing to overwrite: {target}")
 
-        fd, temp_name = tempfile.mkstemp(prefix=".hf-restore-", dir=str(target.parent))
-        temporary = Path(temp_name)
-        try:
-            with os.fdopen(fd, "wb") as dst, record["source"].open("rb") as src:
-                shutil.copyfileobj(src, dst, length=1024 * 1024)
-                dst.flush()
-                os.fsync(dst.fileno())
-            if temporary.stat().st_size != record["size_bytes"]:
-                raise RuntimeError(f"Restored size mismatch: {record['path']}")
-            if sha256_file(temporary) != record["sha256"]:
-                raise RuntimeError(f"Restored SHA-256 mismatch: {record['path']}")
-            # A hard-link create is atomic and fails rather than replacing a
-            # file created concurrently at the destination.
-            os.link(temporary, target)
-            temporary.unlink()
-        except Exception:
-            temporary.unlink(missing_ok=True)
-            raise
-        restored_bytes += record["size_bytes"]
+            missing_dirs = []
+            parent = target.parent
+            while parent != output and not parent.exists():
+                missing_dirs.append(parent)
+                parent = parent.parent
+            target.parent.mkdir(parents=True, exist_ok=True)
+            created_dirs.extend(reversed(missing_dirs))
 
-    return len(records), restored_bytes
+            fd, temp_name = tempfile.mkstemp(prefix=".hf-restore-", dir=str(target.parent))
+            temporary = Path(temp_name)
+            try:
+                with os.fdopen(fd, "wb") as dst, record["source"].open("rb") as src:
+                    shutil.copyfileobj(src, dst, length=1024 * 1024)
+                    dst.flush()
+                    os.fsync(dst.fileno())
+                if temporary.stat().st_size != record["size_bytes"]:
+                    raise RuntimeError(f"Restored size mismatch: {record['path']}")
+                if sha256_file(temporary) != record["sha256"]:
+                    raise RuntimeError(f"Restored SHA-256 mismatch: {record['path']}")
+                # Atomic create: fail rather than replace a concurrently created file.
+                os.link(temporary, target)
+                created_files.append(target)
+                temporary.unlink()
+            except Exception:
+                temporary.unlink(missing_ok=True)
+                raise
+            restored_bytes += record["size_bytes"]
+
+        return len(records), restored_bytes
+    except Exception:
+        # Roll back only paths created by this operation; never remove user data.
+        for path in reversed(created_files):
+            path.unlink(missing_ok=True)
+        for path in reversed(created_dirs):
+            try:
+                path.rmdir()
+            except OSError:
+                pass
+        if not output_preexisted:
+            try:
+                output.rmdir()
+            except OSError:
+                pass
+        raise
 
 
 def main() -> int:
