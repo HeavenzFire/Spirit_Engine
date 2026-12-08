@@ -61,6 +61,24 @@ class LocalRestoreTests(unittest.TestCase):
             restore_snapshot(self.snapshot_dir, self.staging)
         self.assertFalse(self.staging.exists())
 
+    def test_restore_rejects_inconsistent_manifest_total_before_writing(self):
+        manifest_path = self.snapshot_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["total_bytes"] += 1
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
+    def test_restore_rejects_windows_path_separator(self):
+        manifest_path = self.snapshot_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["path"] = r"root-0\\..\\outside.txt"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            restore_snapshot(self.snapshot_dir, self.staging)
+        self.assertFalse(self.staging.exists())
+
     def test_restore_rejects_manifest_path_traversal(self):
         manifest_path = self.snapshot_dir / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
