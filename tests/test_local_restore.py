@@ -143,6 +143,22 @@ class LocalRestoreTests(unittest.TestCase):
             (self.source / "hello.txt").read_bytes(),
         )
 
+    def test_restore_rejects_windows_invalid_component_names(self):
+        manifest_path = self.snapshot_dir / "manifest.json"
+        original = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for unsafe_path in (
+            "root-0/nested:stream.txt",
+            "root-0/CON.txt",
+            "root-0/trailing. ",
+        ):
+            manifest = json.loads(json.dumps(original))
+            manifest["files"][0]["path"] = unsafe_path
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.subTest(path=unsafe_path):
+                with self.assertRaises(ValueError):
+                    restore_snapshot(self.snapshot_dir, self.staging)
+                self.assertFalse(self.staging.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
