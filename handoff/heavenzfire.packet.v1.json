@@ -1,0 +1,22 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "component": "memory-ledger-adapter",
+  "version": "0.1.0",
+  "instance": "legion-instance-2",
+  "repository": "HeavenzFire/Spirit_Engine",
+  "branch": "feat/memory-ledger-v1-instance-2",
+  "source_commit": "pending",
+  "exports": ["scripts/memory_ledger.py"],
+  "dependencies": ["scripts/unified_field_ledger.py", "Python standard library"],
+  "operations": ["record", "records", "verify", "export_json"],
+  "events": ["memory.recorded"],
+  "capabilities": ["typed episodic/semantic/procedural records", "append-only revision references", "ledger verification"],
+  "state_ownership": "Existing Spirit Engine SQLite event ledger remains authoritative; adapter owns no separate persistent state.",
+  "snapshot": "Rebuildable projection from complete event history.",
+  "failure_semantics": "Invalid input rejected before append; ledger write errors propagate; integrity/schema failures report ok=false.",
+  "tests": ["tests/test_memory_ledger.py:5 tests authored; execution pending"],
+  "ci": "Pending hosted CI on branch head.",
+  "evidence_hashes": {},
+  "limitations": ["No cross-device synchronization", "No authentication/signatures", "No network transport", "No source dereferencing", "Supersedes lineage/cycle invariants incomplete"],
+  "verification": "Not independently verified; do not merge."
+}
