@@ -44,6 +44,15 @@ class MemoryLedgerTests(unittest.TestCase):
                 self.memory.record(**kwargs)
         self.assertEqual(self.ledger.list_events(), [])
 
+    def test_existing_memory_requires_explicit_current_revision(self):
+        first = self.memory.record(memory_id="m", kind="semantic", content="First", source_ref="src:1")
+        with self.assertRaisesRegex(ValueError, "explicit supersedes"):
+            self.memory.record(memory_id="m", kind="semantic", content="Silent replacement", source_ref="src:2")
+        second = self.memory.record(memory_id="m", kind="semantic", content="Second", source_ref="src:2", supersedes=first["event_id"])
+        with self.assertRaisesRegex(ValueError, "current active revision"):
+            self.memory.record(memory_id="m", kind="semantic", content="Fork", source_ref="src:3", supersedes=first["event_id"])
+        self.assertEqual(self.memory.records()[0]["event_id"], second["event_id"])
+
     def test_rejects_oversized_and_blank_content(self):
         with self.assertRaises(ValueError):
             self.memory.record(memory_id="m", kind="episodic", content=" ", source_ref="source")
