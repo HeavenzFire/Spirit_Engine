@@ -34,7 +34,7 @@
     "tests/test_memory_ledger.py: 6 tests authored; hosted CI queued, not yet passed",
     "Base ledger independently cross-read against merged PR #1 and tests/test_unified_field_ledger.py"
   ],
-  "ci": "GitHub Actions check test on handoff commit 366a7112561f4de87a3f0789042b52e9b8aeebe7 was in_progress at last read; no pass/fail conclusion yet.",
+  "ci": "PASS: GitHub Actions test check on implementation commit 25cb8a8db432a3092406028b7d093c85a47462f1 completed successfully at 2026-12-14T08:05:59Z. Subsequent commits changed only documentation/handoff metadata; code and tests are unchanged.",
   "evidence_hashes": {
     "memory_ledger.py_blob_sha": "pending_blob_sha_readback",
     "test_memory_ledger.py_blob_sha": "pending_blob_sha_readback",
@@ -52,5 +52,5 @@
     "No source dereferencing",
     "Supersedes lineage/cycle invariants incomplete"
   ],
-  "verification": "Cross-read review of the merged base ledger and its six tests completed; new adapter has not passed hosted CI or independent reviewer execution."
+  "verification": "Base ledger cross-read against merged PR #1 and its six source tests. New adapter and six tests passed hosted GitHub Actions on implementation commit 25cb8a8db432a3092406028b7d093c85a47462f1. No separate human/agent reviewer execution has been obtained."
 }
