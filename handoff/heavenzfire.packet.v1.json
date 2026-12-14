@@ -5,18 +5,49 @@
   "instance": "legion-instance-2",
   "repository": "HeavenzFire/Spirit_Engine",
   "branch": "feat/memory-ledger-v1-instance-2",
-  "source_commit": "pending",
-  "exports": ["scripts/memory_ledger.py"],
-  "dependencies": ["scripts/unified_field_ledger.py", "Python standard library"],
-  "operations": ["record", "records", "verify", "export_json"],
-  "events": ["memory.recorded"],
-  "capabilities": ["typed episodic/semantic/procedural records", "append-only revision references", "ledger verification"],
+  "source_commit": "57fd0686e520a15fa798251ecfa621dc24836974",
+  "exports": [
+    "scripts/memory_ledger.py"
+  ],
+  "dependencies": [
+    "scripts/unified_field_ledger.py",
+    "Python standard library"
+  ],
+  "operations": [
+    "record",
+    "records",
+    "verify",
+    "export_json"
+  ],
+  "events": [
+    "memory.recorded"
+  ],
+  "capabilities": [
+    "typed episodic/semantic/procedural records",
+    "append-only revision references",
+    "ledger verification"
+  ],
   "state_ownership": "Existing Spirit Engine SQLite event ledger remains authoritative; adapter owns no separate persistent state.",
   "snapshot": "Rebuildable projection from complete event history.",
   "failure_semantics": "Invalid input rejected before append; ledger write errors propagate; integrity/schema failures report ok=false.",
-  "tests": ["tests/test_memory_ledger.py:5 tests authored; execution pending"],
-  "ci": "Pending hosted CI on branch head.",
-  "evidence_hashes": {},
-  "limitations": ["No cross-device synchronization", "No authentication/signatures", "No network transport", "No source dereferencing", "Supersedes lineage/cycle invariants incomplete"],
-  "verification": "Not independently verified; do not merge."
+  "tests": [
+    "tests/test_memory_ledger.py: 6 tests authored; hosted CI queued, not yet passed",
+    "Base ledger independently cross-read against merged PR #1 and tests/test_unified_field_ledger.py"
+  ],
+  "ci": "GitHub Actions check 'test' queued at 2026-12-14T08:05:36Z; no passing result observed.",
+  "evidence_hashes": {
+    "memory_ledger.py_blob_sha": "pending_blob_sha_readback",
+    "test_memory_ledger.py_blob_sha": "pending_blob_sha_readback",
+    "base_ledger_blob_sha": "5bbae0fd2c383340f7658ce23a9f84a0318e81cc",
+    "base_ledger_tests_blob_sha": "1d8219e43fa2aef4d8bdbcea3ae8ca7569cc3aeb",
+    "head_commit": "57fd0686e520a15fa798251ecfa621dc24836974"
+  },
+  "limitations": [
+    "No cross-device synchronization",
+    "No authentication/signatures",
+    "No network transport",
+    "No source dereferencing",
+    "Supersedes lineage/cycle invariants incomplete"
+  ],
+  "verification": "Cross-read review of the merged base ledger and its six tests completed; new adapter has not passed hosted CI or independent reviewer execution."
 }
