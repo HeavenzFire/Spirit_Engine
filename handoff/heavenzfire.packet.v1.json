@@ -5,7 +5,7 @@
   "instance": "legion-instance-2",
   "repository": "HeavenzFire/Spirit_Engine",
   "branch": "feat/memory-ledger-v1-instance-2",
-  "source_commit": "57fd0686e520a15fa798251ecfa621dc24836974",
+  "source_commit": "25cb8a8db432a3092406028b7d093c85a47462f1",
   "exports": [
     "scripts/memory_ledger.py"
   ],
@@ -34,13 +34,16 @@
     "tests/test_memory_ledger.py: 6 tests authored; hosted CI queued, not yet passed",
     "Base ledger independently cross-read against merged PR #1 and tests/test_unified_field_ledger.py"
   ],
-  "ci": "GitHub Actions check 'test' queued at 2026-12-14T08:05:36Z; no passing result observed.",
+  "ci": "GitHub Actions check test on handoff commit 366a7112561f4de87a3f0789042b52e9b8aeebe7 was in_progress at last read; no pass/fail conclusion yet.",
   "evidence_hashes": {
     "memory_ledger.py_blob_sha": "pending_blob_sha_readback",
     "test_memory_ledger.py_blob_sha": "pending_blob_sha_readback",
     "base_ledger_blob_sha": "5bbae0fd2c383340f7658ce23a9f84a0318e81cc",
     "base_ledger_tests_blob_sha": "1d8219e43fa2aef4d8bdbcea3ae8ca7569cc3aeb",
-    "head_commit": "57fd0686e520a15fa798251ecfa621dc24836974"
+    "head_commit": "57fd0686e520a15fa798251ecfa621dc24836974",
+    "memory_ledger_py_blob_sha": "aa914dbac03f9ed88da6b14b701e435b5108578d",
+    "test_memory_ledger_py_blob_sha": "058c79a9f1608be8aebf3e329190a9897cfcbe9e",
+    "handoff_commit": "366a7112561f4de87a3f0789042b52e9b8aeebe7"
   },
   "limitations": [
     "No cross-device synchronization",
