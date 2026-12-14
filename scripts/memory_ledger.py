@@ -50,11 +50,21 @@ class MemoryLedger:
         if confidence is not None and (isinstance(confidence, bool) or
                 not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1):
             raise ValueError("confidence must be a number between 0 and 1")
+        history = [e for e in self.ledger.list_events()
+                   if e["kind"] == "memory.recorded"
+                   and e["payload"].get("schema") == SCHEMA
+                   and e["payload"].get("memory_id") == memory_id]
+        if history and supersedes is None:
+            raise ValueError("an existing memory_id requires an explicit supersedes reference")
+        if not history and supersedes is not None:
+            raise ValueError("a new memory_id cannot supersede another record")
         if supersedes is not None:
             supersedes = _identifier(supersedes, "supersedes")
-            known = {e["event_id"] for e in self.ledger.list_events()}
-            if supersedes not in known:
-                raise ValueError("supersedes must reference an existing ledger event")
+            target = next((e for e in history if e["event_id"] == supersedes), None)
+            if target is None:
+                raise ValueError("supersedes must reference the same memory_id")
+            if any(e["payload"].get("supersedes") == supersedes for e in history):
+                raise ValueError("supersedes must reference the current active revision")
         payload = {
             "schema": SCHEMA,
             "memory_id": memory_id,
