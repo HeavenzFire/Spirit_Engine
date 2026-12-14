@@ -33,7 +33,7 @@ The adapter currently stores records as `kind=memory.recorded` in the existing l
 Run from repository root:
 
 ```sh
-python -m unittest tests.test_memory_ledger -v
+python -m unittest discover -s tests -p 'test_memory_ledger.py' -v
 ```
 
 The tests cover typed writes, read projection, append-only revisions, invalid input rejection, and export compatibility. They must be run in CI and independently reviewed before merge.
